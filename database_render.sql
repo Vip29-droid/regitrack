@@ -28,13 +28,14 @@ SET time_zone = "+00:00";
 --
 
 CREATE TABLE `audit_logs` (
-  `audit_id` int(11) NOT NULL,
+  `audit_id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) DEFAULT NULL,
   `actor_email` varchar(190) DEFAULT NULL,
   `action` varchar(100) NOT NULL,
   `details` text DEFAULT NULL,
   `ip_address` varchar(45) DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`audit_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -53,14 +54,15 @@ INSERT INTO `audit_logs` (`audit_id`, `user_id`, `actor_email`, `action`, `detai
 --
 
 CREATE TABLE `documents` (
-  `document_id` int(11) NOT NULL,
+  `document_id` int(11) NOT NULL AUTO_INCREMENT,
   `document_name` varchar(150) NOT NULL,
   `document_code` varchar(50) DEFAULT NULL,
   `description` text DEFAULT NULL,
   `processing_days` int(11) DEFAULT 0,
   `is_active` tinyint(1) DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`document_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -82,12 +84,13 @@ INSERT INTO `documents` (`document_id`, `document_name`, `document_code`, `descr
 --
 
 CREATE TABLE `document_fees` (
-  `fee_id` int(11) NOT NULL,
+  `fee_id` int(11) NOT NULL AUTO_INCREMENT,
   `document_id` int(11) NOT NULL,
   `amount` decimal(10,2) NOT NULL DEFAULT 0.00,
   `effective_date` date DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`fee_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -109,7 +112,7 @@ INSERT INTO `document_fees` (`fee_id`, `document_id`, `amount`, `effective_date`
 --
 
 CREATE TABLE `document_requests` (
-  `request_id` int(11) NOT NULL,
+  `request_id` int(11) NOT NULL AUTO_INCREMENT,
   `reference_number` varchar(50) NOT NULL,
   `student_id` int(11) NOT NULL,
   `document_id` int(11) NOT NULL,
@@ -120,7 +123,8 @@ CREATE TABLE `document_requests` (
   `remarks` text DEFAULT NULL,
   `submitted_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `ready_at` timestamp NULL DEFAULT NULL,
-  `released_at` timestamp NULL DEFAULT NULL
+  `released_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`request_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -143,11 +147,12 @@ INSERT INTO `document_requests` (`request_id`, `reference_number`, `student_id`,
 --
 
 CREATE TABLE `document_requirements` (
-  `requirement_id` int(11) NOT NULL,
+  `requirement_id` int(11) NOT NULL AUTO_INCREMENT,
   `document_id` int(11) NOT NULL,
   `requirement_text` varchar(255) NOT NULL,
   `is_required` tinyint(1) DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`requirement_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -177,14 +182,15 @@ INSERT INTO `document_requirements` (`requirement_id`, `document_id`, `requireme
 --
 
 CREATE TABLE `document_types` (
-  `document_type_id` smallint(5) UNSIGNED NOT NULL,
+  `document_type_id` smallint(5) UNSIGNED NOT NULL AUTO_INCREMENT,
   `document_name` varchar(150) NOT NULL,
   `category` enum('records','certs','forms') NOT NULL,
   `description` varchar(255) NOT NULL,
   `fee_per_copy` decimal(10,2) NOT NULL,
   `processing_time` varchar(40) NOT NULL,
   `is_available` tinyint(1) NOT NULL DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`document_type_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -206,13 +212,14 @@ INSERT INTO `document_types` (`document_type_id`, `document_name`, `category`, `
 --
 
 CREATE TABLE `notifications` (
-  `notification_id` int(11) NOT NULL,
+  `notification_id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
   `request_id` int(11) DEFAULT NULL,
   `title` varchar(180) NOT NULL,
   `message` varchar(500) NOT NULL,
   `is_read` tinyint(1) NOT NULL DEFAULT 0,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`notification_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -233,12 +240,13 @@ INSERT INTO `notifications` (`notification_id`, `user_id`, `request_id`, `title`
 --
 
 CREATE TABLE `qr_tokens` (
-  `qr_token_id` int(11) NOT NULL,
+  `qr_token_id` int(11) NOT NULL AUTO_INCREMENT,
   `request_id` int(11) NOT NULL,
   `token_hash` char(64) NOT NULL,
   `expires_at` datetime NOT NULL,
   `used_at` datetime DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`qr_token_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -255,11 +263,12 @@ INSERT INTO `qr_tokens` (`qr_token_id`, `request_id`, `token_hash`, `expires_at`
 --
 
 CREATE TABLE `registrar_staff` (
-  `staff_id` int(11) NOT NULL,
+  `staff_id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
   `employee_number` varchar(50) DEFAULT NULL,
   `department` varchar(150) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`staff_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -286,7 +295,8 @@ CREATE TABLE `request_details` (
   `released_by` int(11) DEFAULT NULL,
   `released_at` datetime DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`details_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -309,13 +319,14 @@ INSERT INTO `request_details` (`details_id`, `reference_code`, `pickup_date`, `p
 --
 
 CREATE TABLE `request_status_history` (
-  `history_id` int(11) NOT NULL,
+  `history_id` int(11) NOT NULL AUTO_INCREMENT,
   `request_id` int(11) NOT NULL,
   `previous_status` varchar(50) DEFAULT NULL,
   `new_status` varchar(50) NOT NULL,
   `changed_by` int(11) DEFAULT NULL,
   `remarks` text DEFAULT NULL,
-  `changed_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `changed_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`history_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -345,10 +356,11 @@ INSERT INTO `request_status_history` (`history_id`, `request_id`, `previous_stat
 --
 
 CREATE TABLE `roles` (
-  `role_id` int(11) NOT NULL,
+  `role_id` int(11) NOT NULL AUTO_INCREMENT,
   `role_name` varchar(50) NOT NULL,
   `description` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`role_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -367,12 +379,13 @@ INSERT INTO `roles` (`role_id`, `role_name`, `description`, `created_at`) VALUES
 --
 
 CREATE TABLE `students` (
-  `student_id` int(11) NOT NULL,
+  `student_id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
   `student_number` varchar(50) NOT NULL,
   `program` varchar(150) DEFAULT NULL,
   `year_level` varchar(50) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`student_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -390,12 +403,13 @@ INSERT INTO `students` (`student_id`, `user_id`, `student_number`, `program`, `y
 --
 
 CREATE TABLE `student_profiles` (
-  `student_profile_id` bigint(20) UNSIGNED NOT NULL,
+  `student_profile_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
   `student_number` varchar(40) NOT NULL,
   `program` varchar(120) DEFAULT NULL,
   `year_level` varchar(30) DEFAULT NULL,
-  `department` varchar(120) DEFAULT NULL
+  `department` varchar(120) DEFAULT NULL,
+  PRIMARY KEY (`student_profile_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -405,10 +419,11 @@ CREATE TABLE `student_profiles` (
 --
 
 CREATE TABLE `system_settings` (
-  `setting_id` int(11) NOT NULL,
+  `setting_id` int(11) NOT NULL AUTO_INCREMENT,
   `setting_key` varchar(100) NOT NULL,
   `setting_value` text DEFAULT NULL,
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`setting_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -428,7 +443,7 @@ INSERT INTO `system_settings` (`setting_id`, `setting_key`, `setting_value`, `up
 --
 
 CREATE TABLE `users` (
-  `user_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL AUTO_INCREMENT,
   `role_id` int(11) NOT NULL,
   `full_name` varchar(150) NOT NULL,
   `email` varchar(150) NOT NULL,
@@ -436,7 +451,8 @@ CREATE TABLE `users` (
   `account_status` enum('Active','Inactive','Locked') DEFAULT 'Active',
   `last_login` datetime DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -485,28 +501,24 @@ INSERT INTO `users` (`user_id`, `role_id`, `full_name`, `email`, `password_hash`
 -- Indexes for table `audit_logs`
 --
 ALTER TABLE `audit_logs`
-  ADD PRIMARY KEY (`audit_id`),
   ADD KEY `fk_audit_logs_users` (`user_id`);
 
 --
 -- Indexes for table `documents`
 --
 ALTER TABLE `documents`
-  ADD PRIMARY KEY (`document_id`),
   ADD UNIQUE KEY `document_code` (`document_code`);
 
 --
 -- Indexes for table `document_fees`
 --
 ALTER TABLE `document_fees`
-  ADD PRIMARY KEY (`fee_id`),
   ADD KEY `fk_fees_documents` (`document_id`);
 
 --
 -- Indexes for table `document_requests`
 --
 ALTER TABLE `document_requests`
-  ADD PRIMARY KEY (`request_id`),
   ADD UNIQUE KEY `reference_number` (`reference_number`),
   ADD KEY `fk_requests_students` (`student_id`),
   ADD KEY `fk_requests_documents` (`document_id`);
@@ -515,21 +527,18 @@ ALTER TABLE `document_requests`
 -- Indexes for table `document_requirements`
 --
 ALTER TABLE `document_requirements`
-  ADD PRIMARY KEY (`requirement_id`),
   ADD KEY `fk_requirements_documents` (`document_id`);
 
 --
 -- Indexes for table `document_types`
 --
 ALTER TABLE `document_types`
-  ADD PRIMARY KEY (`document_type_id`),
   ADD UNIQUE KEY `document_name` (`document_name`);
 
 --
 -- Indexes for table `notifications`
 --
 ALTER TABLE `notifications`
-  ADD PRIMARY KEY (`notification_id`),
   ADD KEY `fk_notifications_users` (`user_id`),
   ADD KEY `fk_notifications_requests` (`request_id`);
 
@@ -537,7 +546,6 @@ ALTER TABLE `notifications`
 -- Indexes for table `qr_tokens`
 --
 ALTER TABLE `qr_tokens`
-  ADD PRIMARY KEY (`qr_token_id`),
   ADD UNIQUE KEY `token_hash` (`token_hash`),
   ADD KEY `fk_qr_tokens_requests` (`request_id`);
 
@@ -545,7 +553,6 @@ ALTER TABLE `qr_tokens`
 -- Indexes for table `registrar_staff`
 --
 ALTER TABLE `registrar_staff`
-  ADD PRIMARY KEY (`staff_id`),
   ADD UNIQUE KEY `user_id` (`user_id`),
   ADD UNIQUE KEY `employee_number` (`employee_number`);
 
@@ -553,7 +560,6 @@ ALTER TABLE `registrar_staff`
 -- Indexes for table `request_details`
 --
 ALTER TABLE `request_details`
-  ADD PRIMARY KEY (`details_id`),
   ADD UNIQUE KEY `reference_code` (`reference_code`),
   ADD KEY `fk_request_details_reviewer` (`reviewed_by`),
   ADD KEY `fk_request_details_releaser` (`released_by`);
@@ -562,7 +568,6 @@ ALTER TABLE `request_details`
 -- Indexes for table `request_status_history`
 --
 ALTER TABLE `request_status_history`
-  ADD PRIMARY KEY (`history_id`),
   ADD KEY `fk_history_requests` (`request_id`),
   ADD KEY `fk_history_users` (`changed_by`);
 
@@ -570,14 +575,12 @@ ALTER TABLE `request_status_history`
 -- Indexes for table `roles`
 --
 ALTER TABLE `roles`
-  ADD PRIMARY KEY (`role_id`),
   ADD UNIQUE KEY `role_name` (`role_name`);
 
 --
 -- Indexes for table `students`
 --
 ALTER TABLE `students`
-  ADD PRIMARY KEY (`student_id`),
   ADD UNIQUE KEY `user_id` (`user_id`),
   ADD UNIQUE KEY `student_number` (`student_number`);
 
@@ -585,7 +588,6 @@ ALTER TABLE `students`
 -- Indexes for table `student_profiles`
 --
 ALTER TABLE `student_profiles`
-  ADD PRIMARY KEY (`student_profile_id`),
   ADD UNIQUE KEY `user_id` (`user_id`),
   ADD UNIQUE KEY `student_number` (`student_number`);
 
@@ -593,14 +595,12 @@ ALTER TABLE `student_profiles`
 -- Indexes for table `system_settings`
 --
 ALTER TABLE `system_settings`
-  ADD PRIMARY KEY (`setting_id`),
   ADD UNIQUE KEY `setting_key` (`setting_key`);
 
 --
 -- Indexes for table `users`
 --
 ALTER TABLE `users`
-  ADD PRIMARY KEY (`user_id`),
   ADD UNIQUE KEY `email` (`email`),
   ADD KEY `fk_users_roles` (`role_id`);
 
@@ -611,92 +611,62 @@ ALTER TABLE `users`
 --
 -- AUTO_INCREMENT for table `audit_logs`
 --
-ALTER TABLE `audit_logs`
-  MODIFY `audit_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `documents`
 --
-ALTER TABLE `documents`
-  MODIFY `document_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `document_fees`
 --
-ALTER TABLE `document_fees`
-  MODIFY `fee_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `document_requests`
 --
-ALTER TABLE `document_requests`
-  MODIFY `request_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=53;
 
 --
 -- AUTO_INCREMENT for table `document_requirements`
 --
-ALTER TABLE `document_requirements`
-  MODIFY `requirement_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT for table `document_types`
 --
-ALTER TABLE `document_types`
-  MODIFY `document_type_id` smallint(5) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `notifications`
 --
-ALTER TABLE `notifications`
-  MODIFY `notification_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `qr_tokens`
 --
-ALTER TABLE `qr_tokens`
-  MODIFY `qr_token_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `registrar_staff`
 --
-ALTER TABLE `registrar_staff`
-  MODIFY `staff_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `request_status_history`
 --
-ALTER TABLE `request_status_history`
-  MODIFY `history_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
 
 --
 -- AUTO_INCREMENT for table `roles`
 --
-ALTER TABLE `roles`
-  MODIFY `role_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `students`
 --
-ALTER TABLE `students`
-  MODIFY `student_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `student_profiles`
 --
-ALTER TABLE `student_profiles`
-  MODIFY `student_profile_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `system_settings`
 --
-ALTER TABLE `system_settings`
-  MODIFY `setting_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
-ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- Constraints for dumped tables
