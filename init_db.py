@@ -60,6 +60,22 @@ def cleanup(cursor):
     cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
 
 
+# Small fixes applied on every start so databases that were already set up
+# keep working with newer code. Each one is safe to run repeatedly.
+MIGRATIONS = [
+    "ALTER TABLE request_details MODIFY pickup_date DATE NULL DEFAULT NULL",
+]
+
+
+def run_migrations(cursor, connection):
+    for statement in MIGRATIONS:
+        try:
+            cursor.execute(statement)
+            connection.commit()
+        except Exception as error:
+            print(f"Migration skipped: {error}")
+
+
 def main():
     force = "--force" in sys.argv
     connection = get_connection()
@@ -68,6 +84,7 @@ def main():
         cursor.execute("SHOW TABLES LIKE 'users'")
         if cursor.fetchone() and not force:
             print("Database already initialised - nothing to do.")
+            run_migrations(cursor, connection)
             return
 
         statements = split_statements(SQL_FILE.read_text(encoding="utf-8"))
@@ -80,6 +97,7 @@ def main():
                 cursor.execute(stmt)
             connection.commit()
             print("Database initialised successfully.")
+            run_migrations(cursor, connection)
         except Exception:
             if not force:
                 cleanup(cursor)  # leave an empty DB so the next run retries

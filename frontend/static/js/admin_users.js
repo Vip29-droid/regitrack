@@ -25,76 +25,6 @@ function escapeHTML(value) {
 }
 
 
-
-/* Global Search */
-const gInput = document.getElementById('globalSearchInput');
-const gSug = document.getElementById('searchSuggestions');
-
-document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-    e.preventDefault();
-    gInput.focus();
-  }
-  if (e.key === 'Escape') { closePops(); closeModal(); }
-});
-
-gInput.addEventListener('input', () => {
-  const q = gInput.value.trim().toLowerCase();
-  if (!q) { gSug.classList.remove('on'); return; }
-  const matches = REQUESTS.filter(r =>
-    r.id.toLowerCase().includes(q) ||
-    r.studentName.toLowerCase().includes(q) ||
-    r.type.toLowerCase().includes(q) ||
-    r.studentNo.toLowerCase().includes(q)
-  ).slice(0, 5);
-
-  gSug.innerHTML = !matches.length
-    ? `<div class="sgh">No requests matching "${gInput.value}"</div>`
-    : `<div class="sgh">Matching Requests</div>` + matches.map(r => `
-      <div class="sgi" onclick="openRequestPage('${r.id}')">
-        <svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        <div class="t">
-          <b>${r.studentName} • ${r.type}</b>
-          <small>${r.id} • ${r.date}</small>
-        </div>
-        <em>${r.status}</em>
-      </div>
-    `).join('');
-  gSug.classList.add('on');
-});
-
-/* Notifications */
-function renderNotifs() {
-  const unreadCount = NOTIFS.filter(n => n.unread).length;
-  document.getElementById('notifDot').hidden = unreadCount === 0;
-  document.getElementById('notifList').innerHTML = NOTIFS.map(n => `
-    <button class="ni ${n.unread ? 'un' : ''}" onclick="openNotif(${n.id}, '${n.reqId}')">
-      <div class="ic g" style="width:36px;height:36px;border-radius:11px">
-        <svg class="i" style="width:17px;height:17px" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2-2V8z"/></svg>
-      </div>
-      <div class="t">
-        <b>${n.title}</b>
-        <span class="mu" style="font-size:12px">${n.desc} • ${n.time}</span>
-      </div>
-      <span class="ud"></span>
-    </button>
-  `).join('');
-}
-
-function openNotif(id, reqId) {
-  const n = NOTIFS.find(x => x.id === id);
-  if (n) n.unread = false;
-  saveState();
-  openRequestPage(reqId);
-}
-
-function markAllRead() {
-  NOTIFS.forEach(n => n.unread = false);
-  saveState();
-  renderNotifs();
-  toast('All alerts marked as read');
-}
-
 function toast(msg) {
   const wrap = document.getElementById('ts');
   const el = document.createElement('div');
@@ -183,8 +113,6 @@ function exportCSV() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  renderNotifs();
-
   initializeUserFilters();
   loadUserManagementData();
 
@@ -220,13 +148,8 @@ const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 const activeAdmins=()=>USERS.filter(x=>x.role==='Admin'&&x.status==='Active').length;
 const lastAdmin=x=>x.role==='Admin'&&x.status==='Active'&&activeAdmins()<=1;
 function renderUsers(){
- const q=(document.getElementById('uSearch').value||'').toLowerCase(),rf=document.getElementById('uRole').value,sf=document.getElementById('uStatus').value;
  const UIC=["<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M23 21v-2a4 4 0 0a3-3.87\"/><path d=\"M16 3.13a4 4 0 0 0 0 7.75\"/></svg>", "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 1-4 4v14a3 3 0 0a3-3h7z\"/></svg>", "<svg class=\"i\" viewBox=\"0 0 24 24\"><rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/></svg>", "<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/></svg>"];
- document.getElementById('uStats').innerHTML=[['Total Users',USERS.length],['Students',USERS.filter(x=>x.role==='Student').length],['Registrar Staff',USERS.filter(x=>x.role==='Registrar Staff').length],['Admins',USERS.filter(x=>x.role==='Admin').length]].map((s,i)=>'<div class="stat card"><div class="ic">'+UIC[i]+'</div><div><b>'+s[1]+'</b><span class="mu">'+s[0]+'</span></div></div>').join('');
- const L=USERS.filter(x=>(!rf||x.role===rf)&&(!sf||x.status===sf)&&(!q||x.name.toLowerCase().includes(q)||x.email.toLowerCase().includes(q)));
- document.getElementById('uList').innerHTML=L.length?'<div class="urow uhead"><span>User</span><span>Role</span><span>Status</span><span></span></div>'+L.map(x=>'<div class="urow"><div class="who"><span class="av">'+ini(x.name)+'</span><div style="min-width:0"><b>'+esc(x.name)+(x.email===ME?' <small class="mu" style="display:inline">(you)</small>':'')+'</b><span class="mu">'+esc(x.email)+' · '+(x.last?'Last login '+new Date(x.last).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Never logged in')+'</span></div></div><select class="dinp" onchange="setRole(\''+x.id+'\',this.value)">'+ROLES.map(r=>'<option'+(r===x.role?' selected':'')+'>'+r+'</option>').join('')+'</select><span><span class="pill '+(x.status==='Active'?'p5':'p2')+'">'+x.status+'</span></span><div class="uacts"><button class="lk" onclick="editUser(\''+x.id+'\')">Edit</button><button class="lk" onclick="resetPw(\''+x.id+'\')">Reset password</button><button class="lk" onclick="toggleUser(\''+x.id+'\')">'+(x.status==='Active'?'Deactivate':'Activate')+'</button><button class="lk dn2" onclick="delUser(\''+x.id+'\')">Remove</button></div></div>').join(''):'<div class="mu" style="padding:18px 20px">No users match your search.</div>';
  const P=PERMS();
- document.getElementById('permTable').innerHTML='<thead><tr><th>Permission</th>'+ROLES.map(r=>'<th class="c" style="width:150px">'+r+'</th>').join('')+'</tr></thead><tbody>'+PERM_ROWS.map((n,ri)=>'<tr><td style="font-weight:600">'+n+'</td>'+[0,1,2].map(ci=>'<td class="c"><input type="checkbox" '+(P[ri][ci]?'checked ':'')+(ci===2&&ri>=5?'disabled ':'')+'onchange="setPerm('+ri+','+ci+',this.checked)" aria-label="'+n+' — '+ROLES[ci]+'"></td>').join('')+'</tr>').join('')+'</tbody>';
 }
 function setRole(id,r){const x=USERS.find(u=>u.id===id);if(x.role!=='Admin'||r==='Admin'){}else if(lastAdmin(x)||x.email===ME){toast('At least one active Admin (and your own account) must stay an Admin');renderUsers();return}x.role=r;saveU();logAudit('Role changed',x.email+' → '+r);renderUsers();toast(x.name+' is now '+r)}
 function toggleUser(id){const x=USERS.find(u=>u.id===id);if(x.status==='Active'&&(x.email===ME||lastAdmin(x))){toast('You cannot deactivate the last active Admin or your own account');return}x.status=x.status==='Active'?'Inactive':'Active';saveU();logAudit(x.status==='Active'?'Account activated':'Account deactivated',x.email);renderUsers();toast(x.name+' is now '+x.status)}
@@ -243,13 +166,6 @@ function resetPw(id){const x=USERS.find(u=>u.id===id);x.pass='Reset@'+Math.floor
 window.addEventListener('DOMContentLoaded',()=>{USERS.forEach(x=>{if(x.email===ME&&!x.last)x.last=Date.now()});saveU();renderUsers()});
 document.querySelectorAll('.dt').forEach(function(e){e.textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})})
 
-
-(function(){
-  function titles(){document.querySelectorAll('.side .nv').forEach(function(n){if(!n.title){n.title=n.textContent.replace(/\s+/g,' ').trim().replace(/\d+$/,'').trim()}})}
-  titles();document.addEventListener('DOMContentLoaded',titles);
-  var on=document.querySelector('.side .nv.on');if(on&&on.scrollIntoView&&innerWidth<=760){try{on.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
-  function t(){var d=new Date(),e=document.getElementById('clk');if(e)e.textContent=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}t();setInterval(t,15000);
-})();
 
 
 

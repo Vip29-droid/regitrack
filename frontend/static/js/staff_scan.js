@@ -87,84 +87,10 @@ try {
 } catch(e){}
 
 
-/* ================= SCAN & CLAIM ================= */
-
-const DEFAULT_NOTIFS = [
-  {
-    id:1,
-    title:'New TOR Request #1048',
-    desc:'Maria Clara Santos submitted payment receipt',
-    time:'12m ago',
-    unread:true
-  },
-  {
-    id:2,
-    title:'Scholarship COE Urgent',
-    desc:'Juan Miguel Reyes • DOST deadline tomorrow',
-    time:'44m ago',
-    unread:true
-  },
-  {
-    id:3,
-    title:'Archival Check Needed',
-    desc:'Alyssa Mae Mendoza Diploma Authentication',
-    time:'2h ago',
-    unread:false
-  }
-];
-
-let NOTIFS = JSON.parse(localStorage.getItem('regitrack_notifs') || 'null') || DEFAULT_NOTIFS;
 let REQUESTS = JSON.parse(localStorage.getItem('regitrack_requests') || 'null') || [];
 
-const PASSES = {
-  'RG-4K9A2X': {
-    req:'REQ-2026-1048',
-    name:'Maria Clara Santos',
-    doc:'Transcript of Records',
-    no:'2022-04819',
-    state:'active'
-  },
 
-  'RG-8TQ1ZM': {
-    req:'REQ-2026-1047',
-    name:'Juan Miguel Reyes',
-    doc:'Certificate of Enrollment',
-    no:'2023-11204',
-    state:'active'
-  },
-
-  'RG-2PW7LC': {
-    req:'REQ-2026-1045',
-    name:'Rafael Carlo Bautista',
-    doc:'Good Moral Certificate',
-    no:'2024-07741',
-    state:'redeemed'
-  }
-};
-
-let LOG = [
-  {
-    t:'Nov 20 · 3:42 PM',
-    req:'REQ-2026-1045',
-    name:'Rafael Carlo Bautista',
-    doc:'Good Moral Certificate',
-    code:'RG-2PW7LC'
-  },
-  {
-    t:'Nov 20 · 11:05 AM',
-    req:'REQ-2026-1043',
-    name:'Gabriel Jose Villanueva',
-    doc:'Honorable Dismissal',
-    code:'RG-7HD2QN'
-  },
-  {
-    t:'Nov 19 · 2:30 PM',
-    req:'REQ-2026-1041',
-    name:'Mark Anthony Cruz',
-    doc:'Certificate of Enrollment',
-    code:'RG-5MC8RV'
-  }
-];
+let LOG = [];
 
 let stats = {ver:0, rej:0};
 let cur = null;
@@ -202,194 +128,391 @@ function esc(s){
 }
 
 
+async function loadClaimLogs() {
+    const logBody = document.getElementById('logBody');
+
+    logBody.innerHTML = `
+        <tr>
+            <td colspan="6">Loading claim records...</td>
+        </tr>
+    `;
+
+    try {
+        const response = await fetch('/registrar/api/claim-logs', {
+            method: 'GET',
+            credentials: 'same-origin'
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Unable to load claim records.');
+        }
+
+        LOG = Array.isArray(result.logs) ? result.logs : [];
+
+        renderLog();
+
+    } catch (error) {
+        console.error('Claim logs error:', error);
+
+        logBody.innerHTML = `
+            <tr>
+                <td colspan="6">Unable to load claim records.</td>
+            </tr>
+        `;
+    }
+}
+
+
+
 /* ================= RENDER CLAIM LOG ================= */
 
-function renderLog(){
-  document.getElementById('logBody').innerHTML = LOG.map(l =>
-    '<tr style="cursor:default">' +
-      '<td>' + esc(l.t) + '</td>' +
-      '<td><b style="color:var(--g7)">' + esc(l.req) + '</b></td>' +
-      '<td><b>' + esc(l.name) + '</b></td>' +
-      '<td>' + esc(l.doc) + '</td>' +
-      '<td><code>' + esc(l.code) + '</code></td>' +
-      '<td><span class="pill p5">Redeemed</span></td>' +
-    '</tr>'
-  ).join('');
 
-  document.getElementById('logCount').textContent =
-    LOG.length + ' entr' + (LOG.length === 1 ? 'y' : 'ies');
+function renderLog() {
+    const logBody = document.getElementById('logBody');
 
-  document.getElementById('sVer').textContent = stats.ver;
-  document.getElementById('sCl').textContent = LOG.length;
-  document.getElementById('sRej').textContent = stats.rej;
+    logBody.innerHTML = LOG.map(l =>
+        '<tr style="cursor:default">' +
+            '<td>' + esc(formatClaimDate(l.used_at)) + '</td>' +
+            '<td><b style="color:var(--g7)">' + esc(l.reference_number) + '</b></td>' +
+            '<td><b>' + esc(l.student_name) + '</b></td>' +
+            '<td>' + esc(l.document_name) + '</td>' +
+            '<td><span class="pill p5">Redeemed</span></td>' +
+        '</tr>'
+    ).join('');
+
+    if (LOG.length === 0) {
+        logBody.innerHTML = `
+            <tr>
+                <td colspan="5">No redeemed QR records found.</td>
+            </tr>
+        `;
+    }
+
+    document.getElementById('logCount').textContent =
+        LOG.length + ' entr' + (LOG.length === 1 ? 'y' : 'ies');
+
 }
 
 
-/* ================= VERIFY PASS ================= */
+/* ================= VERIFY QR / REFERENCE CODE ================= */
 
-function verify(raw){
-  const code = String(raw || '').trim().toUpperCase();
+let scannedRequestId = null;
 
-  if(!code){
-    toast('Enter or scan a pass code first.');
-    return;
-  }
+async function verify(raw) {
 
-  const p = PASSES[code];
-  const res = document.getElementById('res');
+    const code = String(raw || '').trim().toUpperCase();
+    const res = document.getElementById('res');
 
-  cur = null;
+    if (!code) {
+        toast('Scan or enter a request reference code.');
+        isProcessingQR = false;
+        return;
+    }
 
-  if(!p){
-    stats.rej++;
+    scannedRequestId = null;
 
-    res.className = 'res bad';
+    res.className = 'res';
+    res.innerHTML = '<p>Retrieving request information...</p>';
 
-    res.innerHTML =
-      '<h3><svg class="i" viewBox="0 0 24 24" style="color:#a52727">' +
-      '<circle cx="12" cy="12" r="9"/>' +
-      '<line x1="15" y1="9" x2="9" y2="15"/>' +
-      '<line x1="9" y1="9" x2="15" y2="15"/>' +
-      '</svg>Invalid pass</h3>' +
-      '<p>No pickup pass matches <b>' + esc(code) +
-      '</b>. Do not release any document.</p>';
-  }
+    try {
 
-  else if(p.state === 'redeemed'){
-    stats.rej++;
+        const response = await fetch('/registrar/api/scan-request', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                reference_number: code
+            })
+        });
 
-    const l = LOG.find(x => x.code === code);
+        const data = await response.json();
 
-    res.className = 'res used';
+        if (!response.ok || !data.success) {
 
-    res.innerHTML =
-      '<h3><svg class="i" viewBox="0 0 24 24" style="color:#b3600a">' +
-      '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>' +
-      '<line x1="12" y1="9" x2="12" y2="13"/>' +
-      '<line x1="12" y1="17" x2="12.01" y2="17"/>' +
-      '</svg>Already redeemed</h3>' +
-      '<p><b>' + esc(p.doc) + '</b> for ' + esc(p.name) +
-      ' was already claimed' +
-      (l ? ' on ' + esc(l.t) : '') +
-      '. This pass cannot be reused.</p>';
-  }
+            res.className = 'res bad';
 
-  else {
-    stats.ver++;
-    cur = code;
+            res.innerHTML = `
+                <h3>Request not found</h3>
+                <p>No request matches reference code
+                <b>${esc(code)}</b>.</p>
+            `;
 
-    res.className = 'res ok';
+            toast(data.message || 'Invalid request reference code.');
+            return;
+        }
 
-    res.innerHTML =
-      '<h3><svg class="i" viewBox="0 0 24 24" style="color:#12703a">' +
-      '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>' +
-      '<polyline points="22 4 12 14.01 9 11.01"/>' +
-      '</svg>Valid pass</h3>' +
+        scannedRequestId = data.request_id;
 
-      '<div class="kv"><span>Student</span><b>' + esc(p.name) + '</b></div>' +
-      '<div class="kv"><span>Student no.</span><b>' + esc(p.no) + '</b></div>' +
-      '<div class="kv"><span>Document</span><b>' + esc(p.doc) + '</b></div>' +
-      '<div class="kv"><span>Request</span><b>' + esc(p.req) + '</b></div>' +
-      '<div class="kv"><span>Pass code</span><b>' + esc(code) + '</b></div>' +
+        // Determine whether the request was already redeemed
+        const isRedeemed = data.status === 'Released';
 
-      '<button class="btn w" style="margin-top:14px" onclick="claim()">' +
-      '<svg class="i" viewBox="0 0 24 24">' +
-      '<polyline points="20 6 9 17 4 12"/>' +
-      '</svg>' +
-      '<span>Confirm document claim</span>' +
-      '</button>';
-  }
+        res.className = isRedeemed ? 'res used' : 'res ok';
 
-  renderLog();
+        res.innerHTML = `
+            <h3>
+                ${isRedeemed
+                    ? `<svg class="i" viewBox="0 0 24 24" style="color:#b3600a">
+                        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                       </svg>
+                       Already Redeemed`
+                    : `<svg class="i" viewBox="0 0 24 24" style="color:#12703a">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                       </svg>
+                       Request Found`
+                }
+            </h3>
+
+            <div class="kv">
+                <span>Student</span>
+                <b>${esc(data.student_name)}</b>
+            </div>
+
+            <div class="kv">
+                <span>Student no.</span>
+                <b>${esc(data.student_number)}</b>
+            </div>
+
+            <div class="kv">
+                <span>Document</span>
+                <b>${esc(data.document_name)}</b>
+            </div>
+
+            <div class="kv">
+                <span>Reference code</span>
+                <b>${esc(data.reference_number)}</b>
+            </div>
+
+            <div class="kv">
+                <span>Request status</span>
+                <b>${esc(data.status)}</b>
+            </div>
+
+            ${data.status === 'Ready for Pickup' ? `
+                <button class="btn w" style="margin-top:14px"
+                    onclick="redeemScannedRequest()">
+                    <svg class="i" viewBox="0 0 24 24">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    <span>Redeem Request</span>
+                </button>
+            ` : data.status === 'Released' ? `
+                <button class="btn w" style="margin-top:14px"
+                    onclick="viewScannedRequest()">
+                    <svg class="i" viewBox="0 0 24 24">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <span>View Request Details</span>
+                </button>
+            ` : data.status === 'Rejected' ? `
+                <div class="notice rejected" style="margin-top:14px">
+                    <p>
+                        <b>Request Rejected</b><br>
+                        This request has been rejected by the Registrar.
+                        Please check the request details for the rejection reason.
+                    </p>
+                </div>
+            ` : `
+                <div class="notice pending" style="margin-top:14px">
+                    <p>
+                        <b>Request Still Pending</b><br>
+                        This request is currently ${esc(data.status)}.
+                        Please wait until it is approved and marked as Ready for Pickup.
+                    </p>
+                </div>
+            `}
+        `;
+
+        toast(
+            isRedeemed
+                ? 'This request has already been redeemed.'
+                : 'Request successfully retrieved.'
+        );
+
+    } catch (error) {
+
+        console.error('QR verification error:', error);
+
+        res.className = 'res bad';
+
+        res.innerHTML = `
+            <h3>Verification Failed</h3>
+            <p>Unable to retrieve request information. Please try again.</p>
+        `;
+
+        toast('Unable to verify request.');
+
+    } finally {
+        isProcessingQR = false;
+    }
+}
+
+/* ================= REDEEM SCANNED REQUEST ================= */
+
+async function redeemScannedRequest() {
+
+    if (!scannedRequestId) {
+        toast('No request has been retrieved.');
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `/registrar/api/requests/${scannedRequestId}/redeem-qr`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            toast(data.message || 'Unable to redeem QR code.');
+            return;
+        }
+
+        toast('QR code successfully redeemed.');
+
+        // Open the request detail page after successful redemption
+        openRequestPage(scannedRequestId);
+
+    } catch (error) {
+
+        console.error('Redeem QR Error:', error);
+        toast('Unable to connect to the server.');
+
+    }
+}
+
+/* ================= VIEW SCANNED REQUEST ================= */
+
+function viewScannedRequest() {
+
+    if (!scannedRequestId) {
+        toast('No request has been retrieved.');
+        return;
+    }
+
+    openRequestPage(scannedRequestId);
 }
 
 
-/* ================= CONFIRM CLAIM ================= */
 
-function claim(){
-  if(!cur) return;
+/* ================= QR CAMERA SCANNER ================= */
 
-  const p = PASSES[cur];
-  p.state = 'redeemed';
+let qrScanner = null;
+let cameraRunning = false;
+let isProcessingQR = false;
 
-  const n = new Date();
+async function toggleCam() {
+    const btnText = document.querySelector('#camBtn span');
+    const camState = document.getElementById('camState');
 
-  LOG.unshift({
-    t:'Nov 21 · ' + n.toLocaleTimeString([], {
-      hour:'numeric',
-      minute:'2-digit'
-    }),
-    req:p.req,
-    name:p.name,
-    doc:p.doc,
-    code:cur
-  });
+    // STOP CAMERA
+    if (cameraRunning) {
+        await stopCamera();
+        return;
+    }
 
-  document.getElementById('res').className = 'res ok';
+    try {
+        qrScanner = new Html5Qrcode("qr-reader");
 
-  document.getElementById('res').innerHTML =
-    '<h3><svg class="i" viewBox="0 0 24 24" style="color:#12703a">' +
-    '<polyline points="20 6 9 17 4 12"/>' +
-    '</svg>Claim logged</h3>' +
+        const useRearCamera =
+            document.getElementById('camSel').selectedIndex === 1;
 
-    '<p><b>' + esc(p.doc) + '</b> released to ' + esc(p.name) +
-    '. QR pass <b>' + esc(cur) +
-    '</b> is now marked <b>redeemed</b> and can no longer be used.</p>';
+        const cameraConfig = useRearCamera
+            ? { facingMode: "environment" }
+            : { facingMode: "user" };
 
-  toast('Claim logged · ' + cur + ' redeemed');
+        document.getElementById('qr-reader').hidden = false;
+        
+        await qrScanner.start(
+            cameraConfig,
+            {
+                fps: 10,
+                qrbox: {
+                    width: 250,
+                    height: 250
+                }
+            },
+            async (decodedText) => {
 
-  cur = null;
-  renderLog();
+                if (isProcessingQR) return;
+
+                isProcessingQR = true;
+
+                // Stop scanning after detecting a QR code
+                await stopCamera();
+
+                // Verify the scanned reference code
+                await verify(decodedText);
+            },
+            () => {
+                // Ignore continuous scanning errors.
+            }
+        );
+
+        cameraRunning = true;
+
+        document.getElementById('camPh').hidden = true;
+        document.getElementById('camFr').hidden = false;
+        document.getElementById('camLn').hidden = false;
+
+        btnText.textContent = 'Stop camera';
+
+        camState.textContent = 'Scanning…';
+        camState.className = 'pill p4';
+
+    } catch (error) {
+        console.error('Camera error:', error);
+
+        toast('Unable to access camera. Check your camera permission.');
+
+        camState.textContent = 'Camera unavailable';
+        camState.className = 'pill pr';
+
+        qrScanner = null;
+        cameraRunning = false;
+    }
 }
 
 
-/* ================= CAMERA ================= */
+/* ================= STOP CAMERA ================= */
 
-async function toggleCam(){
-  const b = document.getElementById('camBtn').querySelector('span');
-  const st = document.getElementById('camState');
+async function stopCamera() {
 
-  if(stream){
-    stream.getTracks().forEach(t => t.stop());
-    stream = null;
+    if (qrScanner && cameraRunning) {
+        try {
+            document.getElementById('qr-reader').hidden = true;
+            await qrScanner.stop();
+            await qrScanner.clear();
+        } catch (error) {
+            console.error('Scanner stop error:', error);
+        }
+    }
 
-    vid.hidden = true;
-    camPh.hidden = false;
-    camFr.hidden = camLn.hidden = true;
+    qrScanner = null;
+    cameraRunning = false;
 
-    b.textContent = 'Start camera';
-    st.textContent = 'Camera off';
-    st.className = 'pill p1';
+    document.getElementById('camPh').hidden = false;
+    document.getElementById('camFr').hidden = true;
+    document.getElementById('camLn').hidden = true;
 
-    return;
-  }
+    document.querySelector('#camBtn span').textContent = 'Start camera';
 
-  try {
-    const rear = document.getElementById('camSel').selectedIndex === 1;
-
-    stream = await navigator.mediaDevices.getUserMedia({
-      video:{
-        facingMode: rear ? 'environment' : 'user'
-      }
-    });
-
-    vid.srcObject = stream;
-    vid.hidden = false;
-    vid.play();
-
-    camPh.hidden = true;
-    camFr.hidden = camLn.hidden = false;
-
-    b.textContent = 'Stop camera';
-    st.textContent = 'Scanning…';
-    st.className = 'pill p4';
-
-  } catch(e) {
-    toast('Camera unavailable. Use the code box or demo scans.');
-
-    st.textContent = 'Camera blocked';
-    st.className = 'pill pr';
-  }
+    const camState = document.getElementById('camState');
+    camState.textContent = 'Camera off';
+    camState.className = 'pill p1';
 }
 
 
@@ -467,8 +590,6 @@ function closePops(){
   document.querySelectorAll('.pop').forEach(p => {
     p.classList.remove('on');
   });
-
-  document.getElementById('searchSuggestions').classList.remove('on');
 }
 
 document.addEventListener('click', e => {
@@ -481,98 +602,24 @@ document.addEventListener('click', e => {
 });
 
 
-/* ================= REQUEST NAVIGATION ================= */
 
-function openRequestPage(id){
-  localStorage.setItem('regitrack_selected_req', id);
-  window.__nav = 'request-detail.html?id=' + encodeURIComponent(id);
+// ==========================================
+// OPEN REQUEST DETAIL PAGE
+// ==========================================
+
+
+function openRequestPage(reqId) {
+
+    if (!reqId) {
+        console.error("Missing request ID.");
+        return;
+    }
+
+    window.location.href =
+        `/registrar/request_page?id=${encodeURIComponent(reqId)}`;
 }
 
 
-/* ================= GLOBAL SEARCH ================= */
-
-const gIn = document.getElementById('globalSearchInput');
-const gSug = document.getElementById('searchSuggestions');
-
-gIn.addEventListener('input', () => {
-  const q = gIn.value.trim().toLowerCase();
-
-  if(!q){
-    gSug.classList.remove('on');
-    return;
-  }
-
-  const m = REQUESTS.filter(r =>
-    r.id.toLowerCase().includes(q) ||
-    r.studentName.toLowerCase().includes(q) ||
-    r.type.toLowerCase().includes(q)
-  ).slice(0, 5);
-
-  gSug.innerHTML = !m.length
-    ? '<div class="sgh">No requests matching "' + esc(gIn.value) + '"</div>'
-    : '<div class="sgh">Matching Requests</div>' +
-      m.map(r =>
-        '<div class="sgi" onclick="openRequestPage(\'' + r.id + '\')">' +
-          '<div class="t">' +
-            '<b>' + esc(r.studentName) + ' • ' + esc(r.type) + '</b>' +
-            '<small>' + r.id + '</small>' +
-          '</div>' +
-          '<em>' + r.status + '</em>' +
-        '</div>'
-      ).join('');
-
-  gSug.classList.add('on');
-});
-
-
-/* ================= NOTIFICATIONS ================= */
-
-function renderNotifs(){
-  document.getElementById('notifDot').hidden =
-    !NOTIFS.some(n => n.unread);
-
-  document.getElementById('notifList').innerHTML =
-    NOTIFS.map(n =>
-      '<button class="ni ' + (n.unread ? 'un' : '') + '" onclick="markAllRead()">' +
-        '<div class="t">' +
-          '<b>' + esc(n.title) + '</b>' +
-          '<span class="mu" style="font-size:12px">' +
-            esc(n.desc) + ' • ' + n.time +
-          '</span>' +
-        '</div>' +
-        '<span class="ud"></span>' +
-      '</button>'
-    ).join('');
-}
-
-function markAllRead(){
-  NOTIFS.forEach(n => n.unread = false);
-
-  localStorage.setItem(
-    'regitrack_notifs',
-    JSON.stringify(NOTIFS)
-  );
-
-  renderNotifs();
-}
-
-
-/* ================= LOGOUT ================= */
-
-function logoutAdmin(){
-  closePops();
-
-  localStorage.removeItem('regitrack_selected_req');
-
-  window.__nav = 'student-main.html#login';
-}
-
-
-/* ================= REQUEST LIST EXPORT PLACEHOLDER ================= */
-
-function exportCSV(){
-  toast('Use the Request List page to export requests');
-}
 
 
 /* ================= SCROLL PROGRESS ================= */
@@ -595,8 +642,10 @@ window.addEventListener('scroll', () => {
 /* ================= INITIALIZATION ================= */
 
 window.addEventListener('DOMContentLoaded', () => {
-  renderNotifs();
   renderLog();
+  loadHeaderProfile();
+  updatePendingBadge();
+  loadClaimLogs();
 
   const nb = document.getElementById('navPendingBadge');
 
@@ -699,4 +748,91 @@ async function logoutStaff() {
         console.error("Logout error:", error);
         alert("An error occurred while logging out.");
     }
+}
+
+async function loadHeaderProfile() {
+    try {
+        const response = await fetch('/auth/me', {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to load staff profile');
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !data.user) {
+            throw new Error('Staff account data unavailable');
+        }
+
+        const user = data.user;
+        const fullName = user.full_name || 'Registrar Staff';
+        const email = user.email || 'No email available';
+
+        const initials = fullName
+            .split(/\s+/)
+            .filter(Boolean)
+            .map(name => name[0])
+            .join('')
+            .toUpperCase();
+
+        // Header profile
+        const avatar = document.getElementById('ab');
+        if (avatar) avatar.textContent = initials;
+
+        // Profile popup
+        const profileName = document.getElementById('profileName');
+        const profileEmail = document.getElementById('profileEmail');
+
+        if (profileName) profileName.textContent = fullName;
+        if (profileEmail) profileEmail.textContent = email;
+
+    } catch (error) {
+        console.error('Error loading staff header profile:', error);
+    }
+}
+
+async function updatePendingBadge() {
+    const badge = document.getElementById('navPendingBadge');
+
+    if (!badge) return;
+
+    try {
+        const response = await fetch('/registrar/api/requests/pending-count');
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message);
+        }
+
+        const count = Number(data.count) || 0;
+
+        badge.textContent = count;
+
+        // Hide badge if there are no pending requests
+        badge.style.display = count > 0 ? '' : 'none';
+
+    } catch (error) {
+        console.error('Unable to update pending badge:', error);
+    }
+}
+
+
+function formatClaimDate(value) {
+    if (!value) return '—';
+
+    const date = new Date(value.replace(' ', 'T'));
+
+    if (Number.isNaN(date.getTime())) return value;
+
+    return new Intl.DateTimeFormat('en-PH', {
+        timeZone: 'Asia/Manila',
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+    }).format(date);
 }

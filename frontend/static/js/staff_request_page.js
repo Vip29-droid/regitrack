@@ -1,4 +1,15 @@
+// ==========================================
+// GET REQUEST ID FROM URL
+// ==========================================
 
+const urlParams = new URLSearchParams(window.location.search);
+const requestId = urlParams.get('id');
+
+if (requestId) {
+    loadRequestDetails(requestId);
+} else {
+    console.error("No request ID provided.");
+}
 // =========================================================
 // REGITRACK REQUEST PAGE
 // JavaScript
@@ -117,397 +128,6 @@
 })();
 
 
-// =========================================================
-// 3. DEFAULT REQUEST DATA
-// =========================================================
-
-const DEFAULT_REQUESTS = [
-    {
-        id:'REQ-2026-1048',
-        studentName:'Maria Clara Santos',
-        initials:'MC',
-        studentNo:'2022-04819',
-        program:'BS Computer Science (4th Yr)',
-        type:'Transcript of Records',
-        date:'2026-11-20',
-        time:'09:14 AM',
-        fee:250,
-        paid:true,
-        ref:'OR-994821-GCASH',
-        copies:'2 Official Copies (Sealed)',
-        purpose:'Board Examination & Employment',
-        delivery:'Registrar Window Pickup',
-        email:'mc.santos@student.edu.ph',
-        phone:'+63 917 482 1904',
-        status:'Pending',
-        remarks:'',
-        attachments:[
-            {name:'Valid_Student_ID_FrontBack.pdf',size:'1.2 MB'},
-            {name:'Department_Clearance_Slip.pdf',size:'640 KB'}
-        ],
-        timeline:[
-            {
-                text:'Student submitted request online and paid ₱250.00',
-                time:'Nov 20, 2026 • 09:14 AM'
-            },
-            {
-                text:'Automated payment receipt verified (OR-994821-GCASH)',
-                time:'Nov 20, 2026 • 09:15 AM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1047',
-        studentName:'Juan Miguel Reyes',
-        initials:'JM',
-        studentNo:'2023-11204',
-        program:'BS Civil Engineering (3rd Yr)',
-        type:'Certificate of Enrollment',
-        date:'2026-11-20',
-        time:'08:42 AM',
-        fee:100,
-        paid:true,
-        ref:'OR-994810-MAYA',
-        copies:'1 Digital + 1 Printed Copy',
-        purpose:'DOST Scholarship Renewal',
-        delivery:'Digital PDF + Window Pickup',
-        email:'jm.reyes@student.edu.ph',
-        phone:'+63 918 331 9082',
-        status:'Pending',
-        remarks:'',
-        attachments:[
-            {name:'Enrollment_Assessment_Form_1stSem.pdf',size:'890 KB'}
-        ],
-        timeline:[
-            {
-                text:'Student submitted request online and paid ₱100.00',
-                time:'Nov 20, 2026 • 08:42 AM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1046',
-        studentName:'Alyssa Mae Mendoza',
-        initials:'AM',
-        studentNo:'2021-00932',
-        program:'BS Accountancy (Alumni)',
-        type:'Diploma Authentication',
-        date:'2026-11-20',
-        time:'07:55 AM',
-        fee:300,
-        paid:true,
-        ref:'OR-994799-BANK',
-        copies:'3 Certified True Copies',
-        purpose:'DFA Apostille / Overseas Application',
-        delivery:'LBC Express Courier',
-        email:'alyssa.mendoza@alumni.edu.ph',
-        phone:'+63 905 712 4410',
-        status:'In Review',
-        remarks:'Verifying archival graduation roll #2025-B.',
-        attachments:[
-            {name:'Scanned_Original_Diploma.pdf',size:'2.4 MB'},
-            {name:'Government_Passport_ID.pdf',size:'1.1 MB'}
-        ],
-        timeline:[
-            {
-                text:'Alumni submitted authentication request (₱300.00)',
-                time:'Nov 20, 2026 • 07:55 AM'
-            },
-            {
-                text:'Admin marked request In Review for archival check',
-                time:'Nov 20, 2026 • 08:20 AM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1045',
-        studentName:'Rafael Carlo Bautista',
-        initials:'RB',
-        studentNo:'2024-07741',
-        program:'BS Information Technology (2nd Yr)',
-        type:'Good Moral Certificate',
-        date:'2026-11-19',
-        time:'04:30 PM',
-        fee:120,
-        paid:true,
-        ref:'OR-994765-GCASH',
-        copies:'1 Official Copy',
-        purpose:'Student Exchange Program',
-        delivery:'Registrar Window Pickup',
-        email:'rc.bautista@student.edu.ph',
-        phone:'+63 927 889 1203',
-        status:'Pending',
-        remarks:'',
-        attachments:[
-            {name:'OSA_No_Violation_Clearance.pdf',size:'510 KB'}
-        ],
-        timeline:[
-            {
-                text:'Student submitted request online and paid ₱120.00',
-                time:'Nov 19, 2026 • 04:30 PM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1044',
-        studentName:'Sofia Isabel Lim',
-        initials:'SL',
-        studentNo:'2022-03910',
-        program:'BS Nursing (4th Yr)',
-        type:'Transcript of Records',
-        date:'2026-11-19',
-        time:'02:18 PM',
-        fee:250,
-        paid:true,
-        ref:'OR-994740-MAYA',
-        copies:'2 Official Copies',
-        purpose:'PRC Licensure Examination',
-        delivery:'Registrar Window Pickup',
-        email:'si.lim@student.edu.ph',
-        phone:'+63 917 650 3319',
-        status:'Approved',
-        remarks:'Signed by University Registrar. Ready at Window 2.',
-        attachments:[
-            {name:'Clinical_Completion_Cert.pdf',size:'1.5 MB'},
-            {name:'Student_ID_Scan.pdf',size:'720 KB'}
-        ],
-        timeline:[
-            {
-                text:'Student submitted request online (₱250.00)',
-                time:'Nov 19, 2026 • 02:18 PM'
-            },
-            {
-                text:'Approved by Registrar Admin — Ready at Window 2',
-                time:'Nov 19, 2026 • 04:05 PM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1043',
-        studentName:'Gabriel Jose Villanueva',
-        initials:'GV',
-        studentNo:'2023-08812',
-        program:'BS Business Administration (3rd Yr)',
-        type:'Honorable Dismissal',
-        date:'2026-11-18',
-        time:'11:05 AM',
-        fee:350,
-        paid:true,
-        ref:'OR-994698-BANK',
-        copies:'1 Transfer Credential Set',
-        purpose:'Transfer to Another University',
-        delivery:'Registrar Window Pickup',
-        email:'gj.villanueva@student.edu.ph',
-        phone:'+63 919 204 7711',
-        status:'Pending',
-        remarks:'',
-        attachments:[
-            {name:'Library_Accounting_Clearance.pdf',size:'980 KB'},
-            {name:'Parent_Consent_Letter.pdf',size:'430 KB'}
-        ],
-        timeline:[
-            {
-                text:'Student submitted transfer credential request (₱350.00)',
-                time:'Nov 18, 2026 • 11:05 AM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1042',
-        studentName:'Camille Anne Torres',
-        initials:'CT',
-        studentNo:'2022-06123',
-        program:'BA Communication (4th Yr)',
-        type:'Course Evaluation',
-        date:'2026-11-17',
-        time:'03:48 PM',
-        fee:150,
-        paid:true,
-        ref:'OR-994650-GCASH',
-        copies:'1 Official Summary',
-        purpose:'Graduation Candidacy Check',
-        delivery:'Digital PDF via Email',
-        email:'ca.torres@student.edu.ph',
-        phone:'+63 916 554 9021',
-        status:'Approved',
-        remarks:'All 168 required units verified and complete.',
-        attachments:[
-            {name:'Curriculum_Checklist_2022.pdf',size:'780 KB'}
-        ],
-        timeline:[
-            {
-                text:'Student requested graduation unit evaluation (₱150.00)',
-                time:'Nov 17, 2026 • 03:48 PM'
-            },
-            {
-                text:'Approved by Registrar Admin — Digital copy sent',
-                time:'Nov 18, 2026 • 09:30 AM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1041',
-        studentName:'Mark Anthony Cruz',
-        initials:'MC',
-        studentNo:'2024-02190',
-        program:'BS Mechanical Engineering (2nd Yr)',
-        type:'Certificate of Enrollment',
-        date:'2026-11-15',
-        time:'10:12 AM',
-        fee:100,
-        paid:true,
-        ref:'OR-994590-MAYA',
-        copies:'1 Official Copy',
-        purpose:'SSS / Dependent Benefit Claim',
-        delivery:'Registrar Window Pickup',
-        email:'ma.cruz@student.edu.ph',
-        phone:'+63 928 411 6602',
-        status:'Approved',
-        remarks:'Released to student representative with authorization.',
-        attachments:[
-            {name:'Registration_Form_2026.pdf',size:'670 KB'}
-        ],
-        timeline:[
-            {
-                text:'Student submitted request online (₱100.00)',
-                time:'Nov 15, 2026 • 10:12 AM'
-            },
-            {
-                text:'Approved by Registrar Admin',
-                time:'Nov 15, 2026 • 01:40 PM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1040',
-        studentName:'Patricia Joy Aquino',
-        initials:'PA',
-        studentNo:'2021-05411',
-        program:'BS Psychology (Alumni)',
-        type:'Transcript of Records',
-        date:'2026-11-12',
-        time:'01:25 PM',
-        fee:250,
-        paid:true,
-        ref:'OR-994512-GCASH',
-        copies:'1 Official Copy',
-        purpose:'Graduate School Admission',
-        delivery:'LBC Express Courier',
-        email:'pj.aquino@alumni.edu.ph',
-        phone:'+63 917 902 4418',
-        status:'Rejected',
-        remarks:'Accounting hold detected (₱1,200 library fine). Please settle at Cashier first.',
-        attachments:[
-            {name:'Alumni_ID_Scan.pdf',size:'540 KB'}
-        ],
-        timeline:[
-            {
-                text:'Alumni submitted TOR request (₱250.00)',
-                time:'Nov 12, 2026 • 01:25 PM'
-            },
-            {
-                text:'Rejected due to uncleared library balance',
-                time:'Nov 12, 2026 • 04:10 PM'
-            }
-        ]
-    },
-
-    {
-        id:'REQ-2026-1039',
-        studentName:'Lorenzo Miguel Navarro',
-        initials:'LN',
-        studentNo:'2023-09531',
-        program:'BS Architecture (3rd Yr)',
-        type:'Good Moral Certificate',
-        date:'2026-11-05',
-        time:'09:50 AM',
-        fee:120,
-        paid:true,
-        ref:'OR-994401-BANK',
-        copies:'1 Official Copy',
-        purpose:'OJT / Internship Application',
-        delivery:'Digital PDF via Email',
-        email:'lm.navarro@student.edu.ph',
-        phone:'+63 906 774 2189',
-        status:'Approved',
-        remarks:'Verified clean disciplinary record.',
-        attachments:[
-            {name:'Internship_Endorsement.pdf',size:'820 KB'}
-        ],
-        timeline:[
-            {
-                text:'Student submitted request online (₱120.00)',
-                time:'Nov 05, 2026 • 09:50 AM'
-            },
-            {
-                text:'Approved by Registrar Admin',
-                time:'Nov 05, 2026 • 02:15 PM'
-            }
-        ]
-    }
-];
-
-
-// =========================================================
-// 4. DEFAULT NOTIFICATION DATA
-// =========================================================
-
-const DEFAULT_NOTIFS = [
-    {
-        id:1,
-        title:'New TOR Request #1048',
-        desc:'Maria Clara Santos submitted payment receipt',
-        time:'12m ago',
-        unread:true,
-        reqId:'REQ-2026-1048'
-    },
-    {
-        id:2,
-        title:'Scholarship COE Urgent',
-        desc:'Juan Miguel Reyes • DOST deadline tomorrow',
-        time:'44m ago',
-        unread:true,
-        reqId:'REQ-2026-1047'
-    },
-    {
-        id:3,
-        title:'Archival Check Needed',
-        desc:'Alyssa Mae Mendoza Diploma Authentication',
-        time:'2h ago',
-        unread:false,
-        reqId:'REQ-2026-1046'
-    }
-];
-
-
-// =========================================================
-// 5. LOCAL STORAGE AND SELECTED REQUEST
-// =========================================================
-
-let REQUESTS =
-    JSON.parse(localStorage.getItem('regitrack_requests') || 'null')
-    || DEFAULT_REQUESTS;
-
-let NOTIFS =
-    JSON.parse(localStorage.getItem('regitrack_notifs') || 'null')
-    || DEFAULT_NOTIFS;
-
-const urlId = new URLSearchParams(
-    (window.__RT_QS || "")
-).get('id');
-
-let selectedReqId =
-    urlId ||
-    localStorage.getItem('regitrack_selected_req') ||
-    REQUESTS[0].id;
 
 
 // =========================================================
@@ -745,9 +365,6 @@ function closePops(){
     document.querySelectorAll('.pop').forEach(p => {
         p.classList.remove('on');
     });
-
-    document.getElementById('searchSuggestions')
-        .classList.remove('on');
 }
 
 document.addEventListener('click', e => {
@@ -761,507 +378,105 @@ document.addEventListener('click', e => {
 });
 
 
-// =========================================================
-// 14. GLOBAL SEARCH
-// =========================================================
 
-const gInput =
-    document.getElementById('globalSearchInput');
 
-const gSug =
-    document.getElementById('searchSuggestions');
 
-document.addEventListener('keydown', e => {
 
-    if(
-        e.key === '/' &&
-        document.activeElement.tagName !== 'INPUT' &&
-        document.activeElement.tagName !== 'TEXTAREA'
-    ){
-        e.preventDefault();
 
-        gInput.focus();
-    }
-
-    if(e.key === 'Escape'){
-
-        closePops();
-
-        closeModal();
-    }
-});
-
-gInput.addEventListener('input', () => {
-
-    const q = gInput.value.trim().toLowerCase();
-
-    if(!q){
-
-        gSug.classList.remove('on');
-
-        return;
-    }
-
-    const matches = REQUESTS.filter(r =>
-
-        r.id.toLowerCase().includes(q) ||
-
-        r.studentName.toLowerCase().includes(q) ||
-
-        r.type.toLowerCase().includes(q) ||
-
-        r.studentNo.toLowerCase().includes(q)
-
-    ).slice(0, 5);
-
-    gSug.innerHTML = !matches.length
-
-        ? `<div class="sgh">No requests matching "${gInput.value}"</div>`
-
-        : `<div class="sgh">Matching Requests</div>` +
-
-        matches.map(r => `
-
-            <div class="sgi"
-                onclick="selectRequest('${r.id}');closePops();gInput.value=''">
-
-                <svg class="i" viewBox="0 0 24 24">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <polyline points="14 2 14 8 20 8"/>
-                </svg>
-
-                <div class="t">
-                    <b>${r.studentName} • ${r.type}</b>
-                    <small>${r.id} • ${r.date}</small>
-                </div>
-
-                <em>${r.status}</em>
-
-            </div>
-
-        `).join('');
-
-    gSug.classList.add('on');
-});
-
-
-// =========================================================
-// 15. RENDER NOTIFICATIONS
-// =========================================================
-
-function renderNotifs(){
-
-    const unreadCount =
-        NOTIFS.filter(n => n.unread).length;
-
-    document.getElementById('notifDot').hidden =
-        unreadCount === 0;
-
-    document.getElementById('notifList').innerHTML =
-        NOTIFS.map(n => `
-
-            <button class="ni ${n.unread ? 'un' : ''}"
-                onclick="openNotif(${n.id}, '${n.reqId}')">
-
-                <div class="ic g"
-                    style="width:36px;height:36px;border-radius:11px">
-
-                    <svg class="i"
-                        style="width:17px;height:17px"
-                        viewBox="0 0 24 24">
-
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-
-                    </svg>
-                </div>
-
-                <div class="t">
-                    <b>${n.title}</b>
-
-                    <span class="mu" style="font-size:12px">
-                        ${n.desc} • ${n.time}
-                    </span>
-                </div>
-
-                <span class="ud"></span>
-
-            </button>
-
-        `).join('');
-}
-
-
-// =========================================================
-// 16. OPEN NOTIFICATION
-// =========================================================
-
-function openNotif(id, reqId){
-
-    const n = NOTIFS.find(x => x.id === id);
-
-    if(n){
-        n.unread = false;
-    }
-
-    localStorage.setItem(
-        'regitrack_notifs',
-        JSON.stringify(NOTIFS)
-    );
-
-    renderNotifs();
-
-    closePops();
-
-    selectRequest(reqId);
-}
-
-
-// =========================================================
-// 17. MARK ALL NOTIFICATIONS AS READ
-// =========================================================
-
-function markAllRead(){
-
-    NOTIFS.forEach(n => {
-        n.unread = false;
-    });
-
-    localStorage.setItem(
-        'regitrack_notifs',
-        JSON.stringify(NOTIFS)
-    );
-
-    renderNotifs();
-
-    toast('All alerts marked as read');
-}
-
-
-// =========================================================
-// 18. SELECT REQUEST
-// =========================================================
-
-function selectRequest(id){
-
-    selectedReqId = id;
-
-    localStorage.setItem(
-        'regitrack_selected_req',
-        id
-    );
-
-    renderRequestDetail();
-}
-
-
-// =========================================================
-// 19. RENDER REQUEST DETAILS
-// =========================================================
-
-function renderRequestDetail(){
-
-    const pending = REQUESTS.filter(r =>
-        r.status === 'Pending' ||
-        r.status === 'In Review'
-    ).length;
-
-    document.getElementById('navPendingBadge')
-        .textContent = pending;
-
-    const req =
-        REQUESTS.find(r => r.id === selectedReqId) ||
-        REQUESTS[0];
-
-    selectedReqId = req.id;
-
-    localStorage.setItem(
-        'regitrack_selected_req',
-        req.id
-    );
-
-    // REQUEST IDENTIFICATION
-
-    document.getElementById('detId').textContent =
-        req.id;
-
-    const pill =
-        document.getElementById('detStatusPill');
-
-    pill.textContent = req.status;
-
-    pill.className =
-        `pill ${statusBadgeClass(req.status)}`;
-
-    document.getElementById('detSubtitle').textContent =
-        `Submitted on ${req.date} at ${req.time} • ${req.type}`;
-
-
-    // WORKFLOW STEPPER
-
-    let stepIndex = 1;
-
-    if(req.status === 'In Review'){
-        stepIndex = 2;
-    }
-
-    if(req.status === 'Approved'){
-        stepIndex = 4;
-    }
-
-    if(req.status === 'Rejected'){
-        stepIndex = -1;
-    }
-
-    const steps = [
-        'Submitted',
-        'Document Check',
-        'Registrar Approval',
-        'Ready / Released'
-    ];
-
-    document.getElementById('detStepper').innerHTML =
-        steps.map((label, idx) => {
-
-            let cls = '';
-
-            let icon = idx + 1;
-
-            if(req.status === 'Rejected'){
-
-                cls = idx <= 2 ? 'rj' : '';
-
-                if(idx === 2){
-                    icon = '✕';
-                }
-
-            } else if(idx < stepIndex){
-
-                cls = 'd';
-
-                icon = `
-                    <svg class="i" viewBox="0 0 24 24">
-                        <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                `;
-
-            } else if(idx === stepIndex){
-
-                cls = 'c';
-            }
-
-            return `
-                <div class="sp1 ${cls}">
-                    <b>${icon}</b>
-                    <span>${label}</span>
-                </div>
-            `;
-
-        }).join('');
-
-
-    // APPLICANT INFORMATION
-
-    document.getElementById('detPayPill').textContent =
-        `Paid • ₱${req.fee}.00`;
-
-    document.getElementById('detAvatar').textContent =
-        req.initials;
-
-    document.getElementById('detName').textContent =
-        req.studentName;
-
-    document.getElementById('detStudentMeta').textContent =
-        `${req.studentNo} • ${req.program}`;
-
-    document.getElementById('detType').textContent =
-        req.type;
-
-    document.getElementById('detDate').textContent =
-        `${req.date} • ${req.time}`;
-
-    document.getElementById('detPurpose').textContent =
-        req.purpose;
-
-    document.getElementById('detCopies').textContent =
-        req.copies;
-
-    document.getElementById('detDelivery').textContent =
-        req.delivery;
-
-    document.getElementById('detEmail').textContent =
-        req.email;
-
-    document.getElementById('detPhone').textContent =
-        req.phone;
-
-    document.getElementById('detRef').textContent =
-        req.ref;
-
-    document.getElementById('adminRemarksInput').value =
-        req.remarks || '';
-
-
-    // ATTACHED DOCUMENTS
-
-    document.getElementById('detAttachments').innerHTML =
-        req.attachments.map(a => `
-
-            <div class="doc-item">
-
-                <div class="ic g"
-                    style="width:38px;height:38px;border-radius:11px">
-
-                    <svg class="i"
-                        style="width:18px;height:18px"
-                        viewBox="0 0 24 24">
-
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-
-                        <polyline points="14 2 14 8 20 8"/>
-
-                    </svg>
-
-                </div>
-
-                <div style="flex:1;min-width:0">
-
-                    <b style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                        ${a.name}
-                    </b>
-
-                    <span class="mu" style="font-size:12px">
-                        ${a.size} • Verified PDF
-                    </span>
-
-                </div>
-
-                <button class="btn ol xs"
-                    onclick="previewAttachment('${a.name}', '${req.studentName}')">
-                    Preview
-                </button>
-
-            </div>
-
-        `).join('');
-
-
-    // AUDIT TIMELINE
-
-    document.getElementById('detLogCount').textContent =
-        `${req.timeline.length} event${req.timeline.length === 1 ? '' : 's'}`;
-
-    document.getElementById('detTimeline').innerHTML =
-        req.timeline.map(t => `
-
-            <div>
-                <div>
-
-                    <b style="display:block;font-size:13.5px">
-                        ${t.text}
-                    </b>
-
-                    <span class="mu" style="font-size:12px">
-                        ${t.time}
-                    </span>
-
-                </div>
-            </div>
-
-        `).join('');
-}
 
 
 // =========================================================
 // 20. APPROVE, REJECT OR MARK IN REVIEW
 // =========================================================
 
-function decideRequest(newStatus){
 
-    const req = REQUESTS.find(
-        r => r.id === selectedReqId
-    );
+async function decideRequest(newStatus, rejectionRemarks = '') {
+    const reqId = selectedReqId;
+    const note = rejectionRemarks.trim() || '';
+    let nstatus = '';
 
-    if(!req) return;
+    if (!reqId) {
+        toast('No request selected.');
+        return;
+    }
+    if(newStatus === 'Approved')  nstatus = 'Ready for Pickup' 
+    else nstatus = newStatus
 
-    const note =
-        document.getElementById('adminRemarksInput')
-            .value.trim();
+    // Require remarks for rejection
+    if (nstatus === 'Rejected' && !note) {
+        toast('Please enter a reason in Registrar Remarks before rejecting.');
 
-
-    // REQUIRE REJECTION REASON
-
-    if(newStatus === 'Rejected' && !note){
-
-        toast(
-            'Please enter a reason in Registrar Remarks before rejecting.'
-        );
-
-        document.getElementById('adminRemarksInput').focus();
+        if (remarksInput) {
+            remarksInput.focus();
+        }
 
         return;
     }
 
+    
 
-    // UPDATE REQUEST
-
-    req.status = newStatus;
-
-    req.remarks =
-        note ||
-        (
-            newStatus === 'Approved'
-                ? 'Verified and approved for release.'
-                : req.remarks
-        );
-
-
-    // AUDIT TIMELINE
-
-    const now = new Date();
-
-    const timeStr =
-        'Nov 20, 2026 • ' +
-        now.toLocaleTimeString([], {
-            hour:'2-digit',
-            minute:'2-digit'
-        });
-
-    req.timeline.unshift({
-
-        text:
-            `Registrar set status to ${newStatus}` +
-            `${note ? ': "' + note + '"' : ''}`,
-
-        time:timeStr
-    });
-
-
-    // SAVE REQUESTS
-
-    localStorage.setItem(
-        'regitrack_requests',
-        JSON.stringify(REQUESTS)
+    // Prevent duplicate actions
+    const buttons = document.querySelectorAll(
+        '#pendingTab button'
     );
 
+    buttons.forEach(button => button.disabled = true);
 
-    // REFRESH DETAILS
+    try {
+        const response = await fetch(
+            `/registrar/api/requests/${encodeURIComponent(reqId)}/decision`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    status: nstatus,
+                    remarks: note
+                })
+            }
+        );
 
-    renderRequestDetail();
+        const data = await response.json();
 
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Failed to update request.');
+        }
 
-    // FEEDBACK
+        // Close modal only after successful submission
+        if (newStatus === 'Rejected') {
+            closeModal();
+        }
 
-    if(newStatus === 'Approved'){
+        // Refresh request details using the database response
+        if (data.request) {
+            renderRequestDetail(data.request);
+        } else {
+            await loadRequestDetails(reqId);
+        }
 
-        burstConfetti();
+        // Hide approval decision panel after successful decision
+        const pendingTab = document.getElementById('pendingTab');
+        if (pendingTab) {
+            pendingTab.style.display = 'none';
+        }
 
-        toast(`${req.id} Approved! Applicant notified.`);
-
-    } else {
-
-        toast(`${req.id} marked as ${newStatus}.`);
+        if (newStatus === 'Approved') {
+            burstConfetti();
+            toast(`${reqId} successfully approved!`);
+        } else {
+            toast(`${reqId} successfully rejected.`);
+        }
+        
+    } catch (error) {
+        console.error('Decision update error:', error);
+        toast(error.message || 'Unable to update request.');
+    } finally {
+        buttons.forEach(button => button.disabled = false);
     }
 }
+
 
 
 // =========================================================
@@ -1477,11 +692,17 @@ function stApply(){
 // =========================================================
 
 window.addEventListener('DOMContentLoaded', () => {
+    loadHeaderProfile();
 
-    renderNotifs();
+    if (selectedReqId) {
+        loadRequestDetails(selectedReqId);
+    } else {
+        const name = document.getElementById('detName');
 
-    renderRequestDetail();
-
+        if (name) {
+            name.textContent = 'No request selected';
+        }
+    }
 });
 
 
@@ -1605,5 +826,812 @@ async function logoutStaff() {
     } catch (error) {
         console.error("Logout error:", error);
         alert("An error occurred while logging out.");
+    }
+}
+
+
+// ==========================================
+// DATABASE-BASED REQUEST DETAILS
+// ==========================================
+
+let selectedReqId = new URLSearchParams(
+    window.location.search
+).get('id');
+
+let CURRENT_REQUEST = null;
+
+if (!selectedReqId) {
+    console.error("No request ID provided.");
+}
+
+
+
+
+function escapeHTML(value) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    };
+
+    return String(value ?? '').replace(/[&<>"']/g, char => map[char]);
+}
+
+
+// ==========================================
+// FORMAT DATE
+// ==========================================
+
+function formatRequestDateTime(value) {
+    if (!value) return 'Not available';
+
+    const date = new Date(String(value).replace(' ', 'T'));
+
+    if (isNaN(date.getTime())) {
+        return String(value);
+    }
+
+    return date.toLocaleString('en-PH', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+    });
+}
+
+
+// ==========================================
+// STATUS DISPLAY
+// ==========================================
+
+function displayRequestStatus(status) {
+    if (['Submitted', 'Processing'].includes(status)) {
+        return 'Pending';
+    }
+
+    if (['Ready for Pickup', 'Released'].includes(status)) {
+        return 'Approved';
+    }
+
+    if (status === 'Under Review') {
+        return 'Under Review';
+    }
+
+    return status || 'Unknown';
+}
+
+
+// ==========================================
+// STATUS BADGE
+// ==========================================
+
+function statusBadgeClass(status) {
+    if (['Submitted', 'Processing'].includes(status)) {
+        return 'p2';
+    }
+
+    if (status === 'Under Review' || status === 'On Hold') {
+        return 'p3';
+    }
+
+    if (['Ready for Pickup', 'Released'].includes(status)) {
+        return 'p4';
+    }
+
+    if (status === 'Rejected') {
+        return 'pr';
+    }
+
+    return 'p1';
+}
+
+
+// ==========================================
+// INITIALS
+// ==========================================
+
+function getInitials(name) {
+    return String(name || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0])
+        .join('')
+        .toUpperCase() || 'NA';
+}
+
+
+// ==========================================
+// WORKFLOW STEPPER
+// ==========================================
+
+function renderRequestStepper(status) {
+
+    const stepper = document.getElementById('detStepper');
+
+    if (!stepper) return;
+
+    const steps = [
+        'Submitted',
+        'Document Check',
+        'Registrar Approval',
+        'Ready / Released'
+    ];
+
+    let stepIndex = 0;
+
+    if (['Under Review', 'Processing', 'On Hold'].includes(status)) {
+        stepIndex = 1;
+    } else if (status === 'Ready for Pickup') {
+        stepIndex = 3;
+    } else if (status === 'Released') {
+        stepIndex = 3;
+    } else if (status === 'Rejected') {
+        stepIndex = -1;
+    }
+
+    stepper.innerHTML = steps.map((label, idx) => {
+
+        let cls = '';
+        let icon = idx + 1;
+
+        if (status === 'Rejected') {
+
+            cls = idx <= 1 ? 'rj' : '';
+
+            if (idx === 1) {
+                icon = '✕';
+            }
+
+        } else if (status === 'Released') {
+
+            cls = 'd';
+
+            icon = `
+                <svg class="i" viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+            `;
+
+        } else if (idx < stepIndex) {
+
+            cls = 'd';
+
+            icon = `
+                <svg class="i" viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+            `;
+
+        } else if (idx === stepIndex) {
+
+            cls = 'c';
+        }
+
+        return `
+            <div class="sp1 ${cls}">
+                <b>${icon}</b>
+                <span>${escapeHTML(label)}</span>
+            </div>
+        `;
+
+    }).join('');
+}
+
+
+// ==========================================
+// RENDER DATABASE REQUEST
+// ==========================================
+
+function renderRequestDetail(req) {
+
+    if (!req) return;
+
+    CURRENT_REQUEST = req;
+
+    const status = req.status || 'Unknown';
+    const displayStatus = displayRequestStatus(status);
+
+    // REQUEST IDENTIFICATION
+
+    const idElement = document.getElementById('detId');
+
+    if (idElement) {
+        idElement.textContent = req.reference_number || req.request_id;
+    }
+
+    const pill = document.getElementById('detStatusPill');
+
+    if (pill) {
+        pill.textContent = displayStatus;
+        pill.className = `pill ${statusBadgeClass(status)}`;
+    }
+
+    const subtitle = document.getElementById('detSubtitle');
+
+    if (subtitle) {
+        subtitle.textContent =
+            `Submitted on ${formatRequestDateTime(req.submitted_at)} • ${req.document_name || 'Document Request'}`;
+    }
+
+    // WORKFLOW
+
+    renderRequestStepper(status);
+
+    // APPLICANT INFORMATION
+
+    const payPill = document.getElementById('detFee');
+
+    if (payPill) {
+        payPill.textContent =
+            `₱${Number(req.total_fee || 0).toLocaleString('en-PH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })}`;
+    }
+
+    const avatar = document.getElementById('detAvatar');
+
+    if (avatar) {
+        avatar.textContent = getInitials(req.student_name);
+    }
+
+    const name = document.getElementById('detName');
+
+    if (name) {
+        name.textContent = req.student_name || 'Unknown Student';
+    }
+
+    const studentMeta = document.getElementById('detStudentMeta');
+
+    if (studentMeta) {
+        studentMeta.textContent = req.student_number || 'No student number';
+    }
+
+    const type = document.getElementById('detType');
+
+    if (type) {
+        type.textContent = req.document_name || 'Unknown Document';
+    }
+
+    const date = document.getElementById('detDate');
+
+    if (date) {
+        date.textContent = formatRequestDateTime(req.submitted_at);
+    }
+
+    const purpose = document.getElementById('detPurpose');
+
+    if (purpose) {
+        purpose.textContent = req.purpose ??'Not available';
+    }
+
+    const copies = document.getElementById('detCopies');
+
+    if (copies) {
+        copies.textContent = req.quantity ?? 'Not available';
+    }
+
+
+    const email = document.getElementById('detEmail');
+
+    if (email) {
+        email.textContent = req.student_email || 'No email available';
+    }
+
+
+    const pickup = document.getElementById('detReady');
+
+    if (pickup) {
+        pickup.textContent = formatRequestDateTime(req.ready_at) ?? 'Not yet scheduled';
+    }
+
+    const reason = document.getElementById('detReason');
+    const reasonRow = document.getElementById('reasonRow');
+
+    if (reason) {
+        if (req.status && req.status == "Rejected") {
+            reason.textContent = formatRequestDateTime(req.remarks);
+            reasonRow.style.display = ''; 
+        }
+    }
+
+    const release = document.getElementById('detRelease');
+    const releaseRow = document.getElementById('releaseRow');
+
+    if (release) {
+        if (req.released_at && req.released_at !== "NULL") {
+            release.textContent = formatRequestDateTime(req.released_at);
+            releaseRow.style.display = ''; 
+        }
+    }
+
+    const qr = document.getElementById('detQr');
+    const qrRow = document.getElementById('qrRow');
+
+    if (qr) {
+        if (req.used_at && req.used_at !== "NULL") {
+            qr.textContent = formatRequestDateTime(req.used_at);
+            qrRow.style.display = ''; 
+        }
+    }
+
+    const remarks = document.getElementById('adminRemarksInput');
+
+    if (remarks) {
+        remarks.value = '';
+    }
+
+
+    const pendingTab = document.getElementById('pendingTab');
+
+    if(pendingTab) {
+         if(req.status == "Submitted" || req.status == "Processing") {
+            pendingTab.style.display = '';
+        }
+    }
+   
+    const requestInfo = document.getElementById('requestInfo');
+    if(requestInfo) {
+        if(req.status == "Rejected" || req.status == "Released" 
+            || (req.status == "Ready for Pickup" && req.used_at == null)) {
+            requestInfo.classList.replace('c7', 'c12');
+        }
+    }
+    
+    // REQUIREMENTS & RELEASE TAB
+    const releaseTab = document.getElementById('releaseTab');
+
+    if (releaseTab) {
+        releaseTab.style.display =
+            req.status === "Ready for Pickup" && req.used_at !== null
+                ? ''
+                : 'none';
+    }
+
+    updatePendingBadge();
+    renderRequirements(req.requirements);
+}
+
+
+// ==========================================
+// LOAD REQUEST FROM DATABASE
+// ==========================================
+
+async function loadRequestDetails(requestId) {
+
+    if (!requestId) {
+        console.error("Missing request ID.");
+        return;
+    }
+
+    // Automatically change Submitted to Processing
+    await markRequestAsProcessing(requestId);
+
+    const nameElement = document.getElementById('detName');
+
+    if (nameElement) {
+        nameElement.textContent = 'Loading request...';
+    }
+
+    try {
+
+        const response = await fetch(
+            `/registrar/api/requests/${encodeURIComponent(requestId)}`,
+            {
+                method: 'GET',
+                credentials: 'same-origin'
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data.message || 'Unable to retrieve request.'
+            );
+        }
+
+        renderRequestDetail(data.request);
+
+    } catch (error) {
+
+        console.error('Request detail loading error:', error);
+
+        const name = document.getElementById('detName');
+
+        if (name) {
+            name.textContent = 'Unable to load request';
+        }
+
+        const timeline = document.getElementById('detTimeline');
+
+        if (timeline) {
+            timeline.innerHTML = `
+                <div class="empty">
+                    <p class="mu">
+                        Unable to retrieve request details from the database.
+                    </p>
+                </div>
+            `;
+        }
+    }
+}
+
+
+
+
+function openRejectModal() {
+    const modalContent = document.getElementById('modalContent');
+    const modalBg = document.getElementById('modalBg');
+
+    modalContent.innerHTML = `
+        <div class="sec">
+            <h2>Reject Request</h2>
+
+            <button
+                class="ib"
+                type="button"
+                style="width:36px;height:36px"
+                onclick="closeModal()"
+            >✕</button>
+        </div>
+
+        <p class="mu" style="margin-bottom:16px">
+            Please provide a reason for rejecting this document request.
+            The remarks will be recorded for the applicant.
+        </p>
+
+        <form id="rejectRequestForm" style="display:grid;gap:12px">
+
+            <div>
+                <label
+                    for="rejectRemarks"
+                    style="display:block;font-size:13px;font-weight:700;margin-bottom:6px"
+                >
+                    Registrar Remarks (Reason for rejection)
+                </label>
+
+                <textarea
+                    id="rejectRemarks"
+                    class="ta"
+                    placeholder="Explain why this request is being rejected..."
+                    required
+                    maxlength="1000"
+                    style="width:100%"
+                ></textarea>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:8px">
+                <button
+                    class="btn ol w"
+                    type="button"
+                    onclick="closeModal()"
+                >Cancel</button>
+
+                <button
+                    class="btn dn-btn w"
+                    type="submit"
+                >Reject Request</button>
+            </div>
+        </form>
+    `;
+
+    modalBg.classList.add('on');
+
+    document.getElementById('rejectRequestForm')
+        .addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const remarks = document
+                .getElementById('rejectRemarks')
+                .value.trim();
+
+            if (!remarks) {
+                toast('Please provide a reason for rejection.');
+                doumecnt.getElementById('rejectRemarks').focus();
+                return;
+            }
+
+            // Pass the remarks to the rejection function
+            await decideRequest('Rejected', remarks);
+        });
+}
+
+
+async function updatePendingBadge() {
+    const badge = document.getElementById('navPendingBadge');
+
+    if (!badge) return;
+
+    try {
+        const response = await fetch('/registrar/api/requests/pending-count');
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message);
+        }
+
+        const count = Number(data.count) || 0;
+
+        badge.textContent = count;
+
+        // Hide badge if there are no pending requests
+        badge.style.display = count > 0 ? '' : 'none';
+
+    } catch (error) {
+        console.error('Unable to update pending badge:', error);
+    }
+}
+
+async function loadHeaderProfile() {
+    try {
+        const response = await fetch('/auth/me', {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to load staff profile');
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !data.user) {
+            throw new Error('Staff account data unavailable');
+        }
+
+        const user = data.user;
+        const fullName = user.full_name || 'Registrar Staff';
+        const email = user.email || 'No email available';
+
+        const initials = fullName
+            .split(/\s+/)
+            .filter(Boolean)
+            .map(name => name[0])
+            .join('')
+            .toUpperCase();
+
+        // Header profile
+        const avatar = document.getElementById('ab');
+        if (avatar) avatar.textContent = initials;
+
+        // Profile popup
+        const profileName = document.getElementById('profileName');
+        const profileEmail = document.getElementById('profileEmail');
+
+        if (profileName) profileName.textContent = fullName;
+        if (profileEmail) profileEmail.textContent = email;
+
+    } catch (error) {
+        console.error('Error loading staff header profile:', error);
+    }
+}
+
+
+// ==========================================
+// RENDER DATABASE REQUIREMENTS
+// ==========================================
+
+function renderRequirements(requirements) {
+    const container = document.getElementById('requirementsChecklist');
+
+    if (!container) return;
+
+    if (!requirements || requirements.length === 0) {
+        container.innerHTML = `
+            <p class="mu">No requirements configured for this document.</p>
+        `;
+        return;
+    }
+
+    container.innerHTML = requirements.map(req => `
+        <label style="display:flex;gap:10px;align-items:flex-start">
+            <input
+                type="checkbox"
+                class="requirement-check"
+                data-requirement-id="${req.requirement_id}"
+                data-required="${Number(req.is_required)}"
+                style="margin-top:4px"
+            >
+
+            <span>
+                ${req.requirement_text}
+                ${Number(req.is_required) === 1
+                    ? '<span style="color:var(--danger);font-size:12px">Required</span>'
+                    : '<span class="mu" style="font-size:12px">Optional</span>'
+                }
+            </span>
+        </label>
+    `).join('');
+}
+
+function validateReleaseChecklist() {
+
+    const requirements = document.querySelectorAll('.requirement-check');
+
+    const missingRequirements = Array.from(requirements).filter(check => {
+        return Number(check.dataset.required) === 1 && !check.checked;
+    });
+
+    const paymentVerified = document.getElementById('paymentVerified');
+    const feeVerified = document.getElementById('feeVerified');
+
+    if (missingRequirements.length > 0) {
+        toast('Please verify all required document requirements.');
+        return false;
+    }
+
+    if (paymentVerified && !paymentVerified.checked) {
+        toast('Please verify the payment receipt.');
+        return false;
+    }
+
+    if (feeVerified && !feeVerified.checked) {
+        toast('Please confirm the required fee.');
+        return false;
+    }
+
+    return true;
+}
+
+function showPrintingAnimation() {
+    const modalBg = document.getElementById('modalBg');
+    const modalContent = document.getElementById('modalContent');
+
+    modalContent.innerHTML = `
+        <div style="text-align:center;padding:30px 20px">
+            <div class="printing-animation">
+                <svg viewBox="0 0 24 24" width="60" height="60" fill="none"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="2" width="12" height="8" rx="1"/>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                    <path d="M6 14h12v8H6z"/>
+                    <path d="M17 12h1"/>
+                </svg>
+            </div>
+
+            <h2 style="margin-top:20px">Preparing Document</h2>
+
+            <p class="mu" id="printingMessage">
+                Finalizing request release...
+            </p>
+
+            <div style="margin-top:20px;height:6px;background:var(--border);border-radius:10px;overflow:hidden">
+                <div id="printingProgress"
+                    style="height:100%;width:0%;background:var(--g7);transition:width 2s ease">
+                </div>
+            </div>
+        </div>
+    `;
+
+    modalBg.classList.add('on');
+
+    requestAnimationFrame(() => {
+        const progress = document.getElementById('printingProgress');
+        if (progress) progress.style.width = '100%';
+    });
+}
+
+async function releaseRequest() {
+
+    // 1. Validate checklist
+    if (!validateReleaseChecklist()) return;
+
+    if (!selectedReqId) {
+        toast('No request selected.');
+        return;
+    }
+
+    // 2. Collect checked requirement IDs
+    const checkedRequirements = Array.from(
+        document.querySelectorAll('.requirement-check:checked')
+    ).map(check => Number(check.dataset.requirementId));
+
+    // 3. Collect checklist verification
+    const paymentVerified =
+        document.getElementById('paymentVerified')?.checked || false;
+
+    const feeVerified =
+        document.getElementById('feeVerified')?.checked || false;
+
+    // 4. Show simulated printing animation
+    showPrintingAnimation();
+
+    try {
+        const response = await fetch(
+            `/registrar/api/requests/${encodeURIComponent(selectedReqId)}/release`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    checked_requirements: checkedRequirements,
+                    payment_verified: paymentVerified,
+                    fee_verified: feeVerified
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Failed to release request.');
+        }
+
+        // 5. Display completion
+        const modalContent = document.getElementById('modalContent');
+
+        modalContent.innerHTML = `
+            <div style="text-align:center;padding:30px 20px">
+                <div style="font-size:48px;margin-bottom:12px">✓</div>
+
+                <h2>Document Released</h2>
+
+                <p class="mu" style="margin-top:10px">
+                    The request has been successfully finalized and recorded.
+                </p>
+
+                <button class="btn w" style="margin-top:20px"
+                    onclick="closeModal()">
+                    Done
+                </button>
+            </div>
+        `;
+
+        // 6. Reload request details
+        await loadRequestDetails(selectedReqId);
+
+        // 7. Update navigation badge
+        updatePendingBadge();
+
+    } catch (error) {
+        console.error('Release error:', error);
+
+        const modalContent = document.getElementById('modalContent');
+
+        modalContent.innerHTML = `
+            <div style="padding:24px;text-align:center">
+                <h2>Release Failed</h2>
+
+                <p class="mu" style="margin:12px 0">
+                    ${error.message || 'Unable to release request.'}
+                </p>
+
+                <button class="btn ol w" onclick="closeModal()">
+                    Close
+                </button>
+            </div>
+        `;
+    }
+}
+
+async function markRequestAsProcessing(requestId) {
+    try {
+        const response = await fetch(
+            `/registrar/api/requests/${requestId}/start-review`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            console.error(data.message);
+            return false;
+        }
+
+        return true;
+
+    } catch (error) {
+        console.error('Unable to start request review:', error);
+        return false;
     }
 }

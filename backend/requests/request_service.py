@@ -4,6 +4,7 @@ from db_connection import get_connection
 from backend.requests.reference_generator import generate_reference_number
 from backend.requests.request_status_service import validate_status_transition
 from backend.requests.request_history_service import add_status_history
+from backend.notification_service import notify_student_request_status
 
 
 
@@ -226,19 +227,16 @@ def submit_request(user_id, document_id, purpose, quantity):
             INSERT INTO request_details (
                 details_id,
                 reference_code,
-                pickup_date,
                 progress_step
             )
             VALUES (
                 %s,
                 %s,
-                DATE_ADD(CURDATE(), INTERVAL %s DAY),
                 1
             )
         """, (
             request_id,
-            reference_number,
-            processing_days
+            reference_number
         ))
         
         # =========================================
@@ -259,6 +257,15 @@ def submit_request(user_id, document_id, purpose, quantity):
         # =========================================
 
         connection.commit()
+
+        # =====================================
+        # SEND REQUEST SUBMISSION NOTIFICATION
+        # =====================================
+
+        notify_student_request_status(
+            request_id,
+            "Submitted"
+        )
 
         return {
             "request_id": request_id,

@@ -82,9 +82,6 @@ async function loadRequests() {
 
         REQUESTS = result.requests || [];
 
-        console.log('Database Requests:', REQUESTS);
-        console.log('Total Database Requests:', REQUESTS.length);
-
         renderFullDashboard();
 
     } catch (error) {
@@ -140,7 +137,6 @@ document.addEventListener('click', e => {
 window.addEventListener('scroll', () => {
   const h = document.documentElement.scrollHeight - window.innerHeight;
   const pct = h > 0 ? window.scrollY / h : 0;
-  document.getElementById('v4p').style.transform = `scaleX(${pct})`;
   document.getElementById('topbar').classList.toggle('sc', window.scrollY > 10);
 }, { passive: true });
 
@@ -166,77 +162,6 @@ function togglePop(id, ev) {
 }
 function closePops() {
   document.querySelectorAll('.pop').forEach(p => p.classList.remove('on'));
-  document.getElementById('searchSuggestions').classList.remove('on');
-}
-document.addEventListener('click', e => {
-  if (!e.target.closest('.pw') && !e.target.closest('#globalSearchWrap')) closePops();
-});
-
-const gInput = document.getElementById('globalSearchInput');
-const gSug = document.getElementById('searchSuggestions');
-
-document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-    e.preventDefault();
-    gInput.focus();
-  }
-  if (e.key === 'Escape') closePops();
-});
-
-gInput.addEventListener('input', () => {
-  const q = gInput.value.trim().toLowerCase();
-  if (!q) { gSug.classList.remove('on'); return; }
-  const matches = REQUESTS.filter(r =>
-    r.id.toLowerCase().includes(q) ||
-    r.studentName.toLowerCase().includes(q) ||
-    r.type.toLowerCase().includes(q) ||
-    r.studentNo.toLowerCase().includes(q)
-  ).slice(0, 5);
-
-  gSug.innerHTML = !matches.length
-    ? `<div class="sgh">No requests matching "${gInput.value}"</div>`
-    : `<div class="sgh">Matching Requests</div>` + matches.map(r => `
-      <div class="sgi" onclick="openRequestPage('${r.id}')">
-        <svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        <div class="t">
-          <b>${r.studentName} • ${r.type}</b>
-          <small>${r.id} • ${r.date}</small>
-        </div>
-        <em>${r.status}</em>
-      </div>
-    `).join('');
-  gSug.classList.add('on');
-});
-
-function renderNotifs() {
-  const unreadCount = NOTIFS.filter(n => n.unread).length;
-  document.getElementById('notifDot').hidden = unreadCount === 0;
-  document.getElementById('notifList').innerHTML = NOTIFS.map(n => `
-    <button class="ni ${n.unread ? 'un' : ''}" onclick="openNotif(${n.id}, '${n.reqId}')">
-      <div class="ic g" style="width:36px;height:36px;border-radius:11px">
-        <svg class="i" style="width:17px;height:17px" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
-      </div>
-      <div class="t">
-        <b>${n.title}</b>
-        <span class="mu" style="font-size:12px">${n.desc} • ${n.time}</span>
-      </div>
-      <span class="ud"></span>
-    </button>
-  `).join('');
-}
-
-function openNotif(id, reqId) {
-  const n = NOTIFS.find(x => x.id === id);
-  if (n) n.unread = false;
-  localStorage.setItem('regitrack_notifs', JSON.stringify(NOTIFS));
-  openRequestPage(reqId);
-}
-
-function markAllRead() {
-  NOTIFS.forEach(n => n.unread = false);
-  localStorage.setItem('regitrack_notifs', JSON.stringify(NOTIFS));
-  renderNotifs();
-  toast('All alerts marked as read');
 }
 
 /* ================= ANALYTICS DASHBOARD RENDERING ================= */
@@ -515,7 +440,6 @@ function exportCSV() {
 
 window.addEventListener('DOMContentLoaded', () => {
   loadInitials();
-  renderNotifs();
 
   loadAnalyticsSummary();
   loadRequests();
@@ -524,6 +448,13 @@ window.addEventListener('DOMContentLoaded', () => {
   setInterval(loadAdminLiveFeed, 30000);
 
   loadReportData();
+  const printBtn = document.getElementById("printAnalytics");
+
+    if (printBtn) {
+        printBtn.addEventListener("click", function () {
+            window.print();
+        });
+    }
 });
 
 function rptData(){const t=document.getElementById('rptType').value,R=REQUESTS,fees=a=>a.filter(r=>r.paid).reduce((s,r)=>s+r.fee,0);

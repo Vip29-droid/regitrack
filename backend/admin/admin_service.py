@@ -2,6 +2,8 @@ import re
 
 from db_connection import get_connection
 from backend.auth.password_handler import hash_password
+from backend.email_service import send_role_change_email
+
 from backend.auth.permissions import VALID_ROLES
 
 
@@ -13,7 +15,7 @@ def _write_audit(cursor, user_id, actor_email, action, details):
         """
         INSERT INTO audit_logs
             (user_id, actor_email, action, details)
-        VALUES (%s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s)
         """,
         (user_id, actor_email, action, details)
     )
@@ -341,6 +343,20 @@ def update_user(user_id, full_name, email, role_name, account_status,
 
         connection.commit()
 
+        # =====================================
+        # SEND EMAIL IF USER ROLE CHANGED
+        # =====================================
+
+        if existing["role_name"] != role_name:
+
+            send_role_change_email(
+                recipient=existing["email"],
+                full_name=full_name,
+                old_role=existing["role_name"],
+                new_role=role_name,
+                changed_by=actor_email
+            )
+
         return {
             "user_id": user_id,
             "full_name": full_name,
@@ -352,6 +368,7 @@ def update_user(user_id, full_name, email, role_name, account_status,
     except Exception:
         if connection:
             connection.rollback()
+        
         return None, "Unable to update user."
 
     finally:
@@ -855,7 +872,7 @@ def get_admin_live_feed(limit=10):
             INNER JOIN users u
                 ON s.user_id = u.user_id
             WHERE dr.submitted_at IS NOT NULL
-            ORDER BY dr.submitted_at DESC;
+            ORDER BY dr.submitted_at DESC
             LIMIT %s
         """, (limit,))
 

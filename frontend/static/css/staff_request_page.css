@@ -391,6 +391,7 @@ h3{font-size:15px;font-weight:700;letter-spacing:-.01em}
 
 @media(min-width:1024px){
   .dash{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .c12{grid-column:span 12}
   .c7{grid-column:span 7}
   .c5{grid-column:span 5}
 }
@@ -1050,3 +1051,37 @@ html body :is(
 
 html body .nv:hover .i{transform:none!important}
 html body *{-webkit-tap-highlight-color:transparent}
+
+
+/* ================= SIMULATED PRINTING ANIMATION ================= */
+
+.printing-animation {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    animation: printerPulse 1.2s ease-in-out infinite;
+}
+
+.printing-animation svg {
+    animation: paperMove 1.2s ease-in-out infinite;
+}
+
+@keyframes printerPulse {
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: .45;
+    }
+}
+
+@keyframes paperMove {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-6px);
+    }
+}

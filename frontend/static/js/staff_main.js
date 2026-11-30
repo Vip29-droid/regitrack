@@ -273,7 +273,6 @@ function closePops(){
         p.classList.remove('on');
     });
 
-    document.getElementById('searchSuggestions').classList.remove('on');
 }
 
 
@@ -289,137 +288,8 @@ document.addEventListener('click', e => {
 });
 
 
-// =========================================================
-// GLOBAL SEARCH
-// =========================================================
-
-const gInput = document.getElementById('globalSearchInput');
-const gSug = document.getElementById('searchSuggestions');
 
 
-document.addEventListener('keydown', e => {
-
-    if(
-        e.key === '/' &&
-        document.activeElement.tagName !== 'INPUT' &&
-        document.activeElement.tagName !== 'TEXTAREA'
-    ){
-        e.preventDefault();
-        gInput.focus();
-    }
-
-    if(e.key === 'Escape'){
-        closePops();
-        closeModal();
-    }
-});
-
-
-gInput.addEventListener('input', () => {
-
-    const q = gInput.value.trim().toLowerCase();
-
-    if(!q){
-        gSug.classList.remove('on');
-        return;
-    }
-
-    const matches = REQUESTS.filter(r =>
-        r.id.toLowerCase().includes(q) ||
-        r.studentName.toLowerCase().includes(q) ||
-        r.type.toLowerCase().includes(q) ||
-        r.studentNo.toLowerCase().includes(q)
-    ).slice(0, 5);
-
-
-    gSug.innerHTML = !matches.length
-
-        ? `<div class="sgh">No requests matching "${gInput.value}"</div>`
-
-        : `<div class="sgh">Matching Requests</div>` +
-
-        matches.map(r => `
-            <div class="sgi" onclick="openRequestPage('${r.id}')">
-
-                <svg class="i" viewBox="0 0 24 24">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <polyline points="14 2 14 8 20 8"/>
-                </svg>
-
-                <div class="t">
-                    <b>${r.studentName} • ${r.type}</b>
-                    <small>${r.id} • ${r.date}</small>
-                </div>
-
-                <em>${r.status}</em>
-
-            </div>
-        `).join('');
-
-
-    gSug.classList.add('on');
-});
-
-
-// =========================================================
-// NOTIFICATIONS
-// =========================================================
-
-function renderNotifs(){
-
-    const unreadCount = NOTIFS.filter(n => n.unread).length;
-
-    document.getElementById('notifDot').hidden = unreadCount === 0;
-
-    document.getElementById('notifList').innerHTML = NOTIFS.map(n => `
-
-        <button class="ni ${n.unread ? 'un' : ''}"
-                onclick="openNotif(${n.id}, '${n.reqId}')">
-
-            <div class="ic g" style="width:36px;height:36px;border-radius:11px">
-
-                <svg class="i" style="width:17px;height:17px" viewBox="0 0 24 24">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                </svg>
-
-            </div>
-
-            <div class="t">
-                <b>${n.title}</b>
-                <span class="mu" style="font-size:12px">${n.desc} • ${n.time}</span>
-            </div>
-
-            <span class="ud"></span>
-
-        </button>
-
-    `).join('');
-}
-
-
-function openNotif(id, reqId){
-
-    const n = NOTIFS.find(x => x.id === id);
-
-    if(n){
-        n.unread = false;
-    }
-
-    saveState();
-
-    openRequestPage(reqId);
-}
-
-
-function markAllRead(){
-
-    NOTIFS.forEach(n => n.unread = false);
-
-    saveState();
-    renderNotifs();
-
-    toast('All alerts marked as read');
-}
 
 
 
@@ -855,7 +725,7 @@ function renderRecentRequests(requests) {
         const isApproved = ['Ready for Pickup', 'Released'].includes(status);
 
         return `
-            <button class="row" onclick="openRequestPage('${r.request_id}')">
+            <button class="row" >
 
                 <div class="ic ${isApproved ? 'g' : ''}">
                     <svg class="i" viewBox="0 0 24 24">

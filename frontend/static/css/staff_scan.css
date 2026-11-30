@@ -465,3 +465,25 @@ html body [data-tilt]{transform:none!important;perspective:none!important}
 html body :is(.btn,.ib,.av,.row,.tile,.stat,.card,.nv,.qa,.opt,.chip,.lnk,.doc-item,.ni,.sgi,.lk,.mark,.mob-brand):is(:hover,:active){transform:none!important}
 html body .nv:hover .i{transform:none!important}
 html body *{-webkit-tap-highlight-color:transparent}
+
+
+#qr-reader {
+    width: 100%;
+    height: 100%;
+}
+
+#qr-reader video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+}
+
+.notice.pending {
+    padding: 12px 14px;
+    border: 1px solid #e5c98a;
+    background: #fff8e8;
+    color: #8a5a12;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+}

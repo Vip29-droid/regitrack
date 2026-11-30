@@ -162,7 +162,6 @@ function go(id) {
 
     // Retrieve request history from Flask.
     if (id === 's-list') {
-        console.log('My Requests page opened');
         loadRequestHistory();
     }
 
@@ -1032,8 +1031,6 @@ async function loadDashboard() {
 
         const data = await response.json();
 
-        console.log('Dashboard API response:', data);
-
         if (!data.success) {
             throw new Error(data.message || 'Dashboard data unavailable.');
         }
@@ -1128,7 +1125,7 @@ async function loadDashboard() {
                     delete latestButton.dataset.requestView;
 
                     // Use your existing SPA navigation
-                    latestButton.dataset.go = 's-new';
+                    latestButton.dataset.go = 's-docs';
                 }
             }
         }
@@ -1199,8 +1196,6 @@ async function loadDashboard() {
             }
 
             const documentData = await documentResponse.json();
-
-            console.log('Documents API response:', documentData);
 
             if (documentData.success) {
                 const documents = Array.isArray(documentData.documents)
@@ -1354,13 +1349,6 @@ async function loadRequestHistory() {
         });
 
         const data = await response.json();
-        console.log('Request History API:', data);
-        console.log('Request records:', data.requests);
-        console.log('Statistics:', data.statistics);
-        console.log('Active count:', data.statistics.pending_requests);
-        console.log('Ready count:', data.statistics.ready_for_pickup);
-        console.log('Released count:', data.statistics.released);
-        console.log('Total count:', data.statistics.total_requests);
 
         if (!response.ok || !data.success) {
             throw new Error(data.message || 'Unable to load request history.');
@@ -1371,7 +1359,6 @@ async function loadRequestHistory() {
         updateHistoryStatistics(data.statistics);
         renderRequestHistory('all');
 
-        console.log('Rendering request history...');
     } catch (error) {
         console.error('Request history error:', error);
 
@@ -1651,8 +1638,6 @@ async function loadDocumentCatalog() {
         });
 
         const data = await response.json();
-
-        console.log('Document Catalog API:', data);
 
         if (!response.ok || !data.success) {
             throw new Error(
@@ -1994,7 +1979,6 @@ document.addEventListener('click', function(event) {
             doc => Number(doc.document_id) === documentId
         ) || null;
 
-    console.log('SELECTED DOCUMENT:', window.selectedDocumentData);
 }, true);
 
 
@@ -2027,11 +2011,6 @@ async function loadRequestDetail(requestId) {
         );
 
         const data = await response.json();
-        console.log('REQUEST DETAIL API:', data);
-        console.log('REQUEST OBJECT:', data.request);
-        console.log('FEE:', data.request?.fee);
-        console.log('ACTIVITIES:', data.request?.activities);
-        
 
         if (!response.ok || !data.success) {
             throw new Error(
@@ -2040,28 +2019,11 @@ async function loadRequestDetail(requestId) {
         }
 
         const request = data.request;
-        console.log('========== COPIES DEBUG ==========');
-        console.log('API RESPONSE:', data);
-        console.log('REQUEST OBJECT:', request);
-        console.log('QUANTITY VALUE:', request?.quantity);
-        console.log('QUANTITY TYPE:', typeof request?.quantity);
-        console.log('COPIES VALUE:', request?.copies);
 
         const copiesElement = document.getElementById('detailCopies');
 
-        console.log('COPIES ELEMENT:', copiesElement);
-        console.log('COPIES ELEMENT VISIBLE:', copiesElement?.offsetParent !== null);
-        console.log('=================================');
-        
-
         renderRequestDetail(request);
-        console.log('QR DATA:', {
-            status: request.status,
-            qr_image: request.qr_image,
-            qr_expires_at: request.qr_expires_at,
-            qr_redeemed: request.qr_redeemed
-        });
-
+        
     } catch (error) {
         console.error('Request detail error:', error);
 
@@ -2073,29 +2035,6 @@ async function loadRequestDetail(requestId) {
 
 
 function renderRequestDetail(request) {
-    console.log('========== MISSING ELEMENTS ==========');
-
-    [
-        'detailDocumentName',
-        'detailRequestMeta',
-        'detailPurpose',
-        'detailCopies',
-        'detailUnitFee',
-        'detailFee',
-        'detailSubmittedDate',
-        'detailProcessingDays',
-        'detailPickupDate',
-        'detailReferenceNumber',
-        'detailEmail'
-    ].forEach(id => {
-        const element = document.getElementById(id);
-
-        if (!element) {
-            console.error(`MISSING ELEMENT: ${id}`);
-        }
-    });
-
-    console.log('======================================');
 
     // BASIC INFORMATION
     document.getElementById('detailDocumentName').textContent =
@@ -2731,12 +2670,6 @@ if (signupForm) {
 
         const total = feePerCopy * copies;
 
-        console.log('SELECTED DOCUMENT:', selectedDocument);
-        console.log('RAW FEE:', selectedDocument?.fee);
-        console.log('CONVERTED FEE:', feePerCopy);
-        console.log('COPIES:', copies);
-        console.log('TOTAL:', total);
-
         copiesDisplay.textContent = String(copies);
         feePerCopyDisplay.textContent = peso(feePerCopy);
         feeDisplay.textContent = peso(total);
@@ -2906,8 +2839,6 @@ if (signupForm) {
             });
 
             const data = await response.json();
-            console.log('SUBMISSION STATUS:', response.status);
-            console.log('SUBMISSION RESPONSE:', data);
 
             if (!response.ok) {
                 throw new Error(
@@ -2955,20 +2886,7 @@ if (signupForm) {
         button.addEventListener('click', () => {
             const change = Number(button.dataset.step);
 
-            console.log('-------------------------');
-            console.log('BUTTON:', button.outerHTML);
-            console.log('CHANGE:', change);
-            console.log('BEFORE:', copies);
-            console.log('Copies elements:', document.querySelectorAll('#cp').length);
-
-            console.log(
-                'Copies element values:',
-                [...document.querySelectorAll('#cp')].map(el => el.textContent)
-            );
-
             copies = Math.max(1, Math.min(20, copies + change));
-
-            console.log('AFTER:', copies);
 
             updateFee();
         });
@@ -3173,3 +3091,696 @@ document.addEventListener('click', function(event) {
 
     downloadQRCode();
 });
+
+
+
+
+/* ==========================================
+   STUDENT NOTIFICATIONS
+========================================== */
+
+const NOTIFICATION_API = "/student/api/notifications";
+
+let studentNotifications = [];
+let activeNotificationFilter = "all";
+let selectedNotificationId = null;
+
+
+/* ==========================================
+   INITIALIZE
+========================================== */
+
+document.addEventListener("DOMContentLoaded", function () {
+    loadStudentNotifications();
+});
+
+
+/* ==========================================
+   LOAD NOTIFICATIONS
+========================================== */
+
+async function loadStudentNotifications() {
+    const notificationList = document.getElementById("notificationList");
+
+    try {
+        const response = await fetch(NOTIFICATION_API, {
+            method: "GET",
+            credentials: "same-origin",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to load notifications.");
+        }
+
+        studentNotifications = data.notifications || [];
+
+        renderStudentNotifications(studentNotifications);
+        renderNotificationPage();
+        updateNotificationBadge(data.unread_count);
+
+    } catch (error) {
+        console.error("Notification loading error:", error);
+
+        if (notificationList) {
+            notificationList.innerHTML = `
+                <div class="mu" style="padding:16px;text-align:center">
+                    Unable to load notifications.
+                </div>
+            `;
+        }
+
+        const pageList = document.getElementById("nl");
+
+        if (pageList) {
+            pageList.innerHTML = `
+                <p class="nt-empty mu">
+                    Unable to load notifications.
+                </p>
+            `;
+        }
+    }
+}
+
+
+/* ==========================================
+   RENDER HEADER DROPDOWN
+========================================== */
+
+function renderStudentNotifications(notifications) {
+    const notificationList = document.getElementById("notificationList");
+
+    if (!notificationList) return;
+
+    if (!notifications || notifications.length === 0) {
+        notificationList.innerHTML = `
+            <div class="mu" style="padding:20px;text-align:center">
+                <svg class="i" style="width:25px;height:25px;margin-bottom:8px">
+                    <use href="#bell"/>
+                </svg>
+                <div>No notifications yet.</div>
+            </div>
+        `;
+        return;
+    }
+
+    notificationList.innerHTML = notifications.map(notification => {
+        const isRead = Boolean(notification.is_read);
+
+        const id = Number(notification.notification_id);
+
+        const title = escapeNotificationHTML(
+            notification.title || "Notification"
+        );
+
+        const messageText = String(notification.message || "");
+
+        // Maximum of 20 characters, including the ellipsis
+        const message = escapeNotificationHTML(
+            messageText.length > 20
+                ? messageText.substring(0, 17) + "..."
+                : messageText
+        );
+
+        const date = formatNotificationDate(notification.created_at);
+
+        return `
+            <button
+                type="button"
+                class="ni ${isRead ? "" : "un"}"
+                data-notification-id="${id}"
+                data-notification-source="header"
+                data-go="s-notif"
+                aria-label="${title}"
+            >
+                <span class="ic ${isRead ? "" : "g"}">
+                    <svg class="i">
+                        <use href="${isRead ? "#file" : "#bell"}"/>
+                    </svg>
+                </span>
+
+                <span class="t">
+                    <b>${title}</b>
+                    <span class="mu notif-preview-message">${message}</span>
+                    <span class="mu">${date}</span>
+                </span>
+
+                <i class="ud"></i>
+            </button>
+        `;
+    }).join("");
+}
+
+
+/* ==========================================
+   RENDER FULL NOTIFICATIONS PAGE
+========================================== */
+
+function renderNotificationPage() {
+    const list = document.getElementById("nl");
+
+    if (!list) return;
+
+    const unreadCount = studentNotifications.filter(
+        notification => !Boolean(notification.is_read)
+    ).length;
+
+    const unreadCountElement = document.querySelector("[data-ucount]");
+
+    if (unreadCountElement) {
+        unreadCountElement.textContent = unreadCount;
+    }
+
+    const filteredNotifications = studentNotifications.filter(notification => {
+        if (activeNotificationFilter === "un") {
+            return !Boolean(notification.is_read);
+        }
+
+        return true;
+    });
+
+    if (!filteredNotifications.length) {
+        list.innerHTML = `
+            <p class="nt-empty mu" style="padding:20px;text-align:center">
+                ${activeNotificationFilter === "un"
+                    ? "You're all caught up."
+                    : "No notifications yet."}
+            </p>
+        `;
+        return;
+    }
+
+    list.innerHTML = filteredNotifications.map(notification => {
+        const isRead = Boolean(notification.is_read);
+
+        const id = Number(notification.notification_id);
+
+        const title = escapeNotificationHTML(
+            notification.title || "Notification"
+        );
+
+        const messageText = String(notification.message || "");
+
+        const message = escapeNotificationHTML(
+            messageText.length > 20
+                ? messageText.substring(0, 17) + "..."
+                : messageText
+        );
+
+        const date = formatNotificationDate(notification.created_at);
+
+        return `
+            <button
+                type="button"
+                class="ni ${isRead ? "" : "un"} ${selectedNotificationId === id ? "on" : ""}"
+                data-page-notification-id="${id}"
+            >
+                <span class="ic ${isRead ? "" : "g"}">
+                    <svg class="i">
+                        <use href="${isRead ? "#file" : "#bell"}"/>
+                    </svg>
+                </span>
+
+                <span class="t">
+                    <b>${title}</b>
+                    <span class="mu">${message}</span>
+                </span>
+
+                <span class="nt-m">
+                    <span>${date}</span>
+                    <i class="ud"></i>
+                </span>
+            </button>
+        `;
+    }).join("");
+}
+
+
+/* ==========================================
+   OPEN NOTIFICATION DETAILS
+========================================== */
+
+async function openStudentNotification(notificationId) {
+    notificationId = Number(notificationId);
+
+    if (!notificationId) return;
+
+    selectedNotificationId = notificationId;
+
+    const detailContainer = document.getElementById("notificationDetail");
+
+    if (!detailContainer) return;
+
+    renderNotificationPage();
+
+    detailContainer.innerHTML = `
+        <div class="nd">
+            <div class="nd-b" style="padding:30px;text-align:center">
+                <p class="mu">Loading notification...</p>
+            </div>
+        </div>
+    `;
+
+    try {
+        const response = await fetch(
+            `${NOTIFICATION_API}/${notificationId}`,
+            {
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to load notification.");
+        }
+
+        renderNotificationDetail(
+            data.notification,
+            data.request
+        );
+
+        if (!data.notification.is_read) {
+            await markNotificationRead(notificationId);
+        }
+
+    } catch (error) {
+        console.error("Notification detail error:", error);
+
+        detailContainer.innerHTML = `
+            <div class="nd">
+                <div class="nd-b" style="padding:30px">
+                    <p>Unable to load notification details.</p>
+                </div>
+            </div>
+        `;
+    }
+}
+
+
+/* ==========================================
+   RENDER NOTIFICATION DETAILS
+========================================== */
+
+function renderNotificationDetail(notification, requestData) {
+    const container = document.getElementById("notificationDetail");
+
+    if (!container || !notification) return;
+
+    const title = escapeNotificationHTML(
+        notification.title || "Notification"
+    );
+
+    const message = escapeNotificationHTML(
+        notification.message || ""
+    );
+
+    const date = formatNotificationDate(notification.created_at);
+
+    const hasRequest = (
+        notification.request_id !== null &&
+        notification.request_id !== undefined
+    );
+
+    let requestDetails = "";
+
+    if (hasRequest && requestData) {
+        const reference = getRequestField(requestData, [
+            "reference_number",
+            "reference_code"
+        ]);
+
+        const documentName = getRequestField(requestData, [
+            "document_name",
+            "document"
+        ]);
+
+        const status = getRequestField(requestData, [
+            "status",
+            "request_status"
+        ]);
+
+        requestDetails = `
+            <h3>Request Details</h3>
+
+            ${reference ? `
+                <div class="kv">
+                    <span>Reference</span>
+                    <b>${escapeNotificationHTML(reference)}</b>
+                </div>
+            ` : ""}
+
+            ${documentName ? `
+                <div class="kv">
+                    <span>Document</span>
+                    <b>${escapeNotificationHTML(documentName)}</b>
+                </div>
+            ` : ""}
+
+            ${status ? `
+                <div class="kv">
+                    <span>Status</span>
+                    <b>${escapeNotificationHTML(status)}</b>
+                </div>
+            ` : ""}
+        `;
+    }
+
+    const viewRequestButton = hasRequest ? `
+        <button
+            type="button"
+            class="btn or sm"
+            data-open-request="${Number(notification.request_id)}"
+        >
+            View request
+            <svg class="i"><use href="#arr"/></svg>
+        </button>
+    ` : "";
+
+    const documentName = getRequestField(requestData, [
+        "document_name",
+        "document"
+    ]);
+
+    container.innerHTML = `
+        <article class="nd">
+            <header>
+                <span class="ic g">
+                    <svg class="i">
+                        <use href="#bell"/>
+                    </svg>
+                </span>
+
+                <div>
+                    <h2>${title}</h2>
+                    <span class="mu">${date}</span>
+                </div>
+            </header>
+
+            <div class="nd-b">
+                ${hasRequest ? `
+                    <p class="nd-bc">
+                        Requests
+                        <i>›</i>
+                        ${escapeNotificationHTML(documentName || "Document Request")}
+                    </p>
+                ` : `
+                    <p class="nd-bc">Account <i>›</i> Notification</p>
+                `}
+
+                <p class="nd-t">${message}</p>
+
+                ${requestDetails}
+
+                ${viewRequestButton}
+            </div>
+        </article>
+    `;
+}
+
+
+/* ==========================================
+   GET REQUEST FIELD
+========================================== */
+
+function getRequestField(requestData, possibleFields) {
+    if (!requestData) return "";
+
+    for (const field of possibleFields) {
+        if (
+            requestData[field] !== undefined &&
+            requestData[field] !== null
+        ) {
+            return String(requestData[field]);
+        }
+    }
+
+    return "";
+}
+
+
+/* ==========================================
+   MARK ONE NOTIFICATION AS READ
+========================================== */
+
+async function markNotificationRead(notificationId) {
+    try {
+        const response = await fetch(
+            `${NOTIFICATION_API}/${notificationId}/read`,
+            {
+                method: "PATCH",
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to mark as read.");
+        }
+
+        const notification = studentNotifications.find(
+            item => Number(item.notification_id) === Number(notificationId)
+        );
+
+        if (notification) {
+            notification.is_read = true;
+        }
+
+        renderNotificationPage();
+        renderStudentNotifications(studentNotifications);
+
+        updateNotificationBadge(
+            studentNotifications.filter(
+                item => !Boolean(item.is_read)
+            ).length
+        );
+
+    } catch (error) {
+        console.error("Mark notification read error:", error);
+    }
+}
+
+
+/* ==========================================
+   MARK ALL NOTIFICATIONS AS READ
+========================================== */
+
+async function markAllNotificationsRead() {
+    const buttons = document.querySelectorAll("[data-markread]");
+
+    buttons.forEach(button => {
+        button.disabled = true;
+    });
+
+    try {
+        const response = await fetch(
+            `${NOTIFICATION_API}/read-all`,
+            {
+                method: "PATCH",
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to mark all as read.");
+        }
+
+        studentNotifications.forEach(notification => {
+            notification.is_read = true;
+        });
+
+        renderNotificationPage();
+        renderStudentNotifications(studentNotifications);
+        updateNotificationBadge(0);
+
+    } catch (error) {
+        console.error("Mark all notifications read error:", error);
+        alert("Unable to mark notifications as read.");
+
+    } finally {
+        buttons.forEach(button => {
+            button.disabled = false;
+        });
+    }
+}
+
+
+/* ==========================================
+   CLICK HANDLING
+========================================== */
+
+document.addEventListener("click", async function (event) {
+
+    // Mark all notifications as read
+    const markAllButton = event.target.closest("[data-markread]");
+
+    if (markAllButton) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        await markAllNotificationsRead();
+        return;
+    }
+
+    // Filter tabs
+    const filterButton = event.target.closest("[data-nf]");
+
+    if (filterButton) {
+        activeNotificationFilter = filterButton.dataset.nf;
+
+        document.querySelectorAll("[data-nf]").forEach(button => {
+            button.classList.toggle("on", button === filterButton);
+        });
+
+        renderNotificationPage();
+        return;
+    }
+
+    // Header dropdown notification
+    const headerNotification = event.target.closest(
+        '[data-notification-source="header"]'
+    );
+
+    if (headerNotification) {
+        const notificationId = Number(
+            headerNotification.dataset.notificationId
+        );
+
+        selectedNotificationId = notificationId;
+
+        // Existing data-go navigation opens the Notifications page.
+        // Then load the selected notification details.
+        setTimeout(() => {
+            openStudentNotification(notificationId);
+        }, 150);
+
+        return;
+    }
+
+    // Full-page notification
+    const pageNotification = event.target.closest(
+        "[data-page-notification-id]"
+    );
+
+    if (pageNotification) {
+        const notificationId = Number(
+            pageNotification.dataset.pageNotificationId
+        );
+
+        await openStudentNotification(notificationId);
+        return;
+    }
+
+    // View associated document request
+    const requestButton = event.target.closest("[data-open-request]");
+
+    if (requestButton) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const requestId = Number(requestButton.dataset.openRequest);
+
+        openRequestDetail(requestId);
+        return;
+    }
+
+});
+
+
+
+
+/* ==========================================
+   UPDATE UNREAD DOT
+========================================== */
+
+function updateNotificationBadge(count) {
+    const badge = document.querySelector("[data-badge]");
+
+    if (!badge) return;
+
+    badge.hidden = Number(count) <= 0;
+    badge.textContent = "";
+}
+
+
+/* ==========================================
+   FORMAT NOTIFICATION TIME
+========================================== */
+
+function formatNotificationDate(dateValue) {
+    if (!dateValue) return "";
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) return "";
+
+    const now = new Date();
+
+    const diffMs = now - date;
+    const diffMinutes = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+
+    if (diffMs >= 0 && diffMinutes < 1) {
+        return "Just now";
+    }
+
+    if (diffMs >= 0 && diffMinutes < 60) {
+        return `${diffMinutes} min ago`;
+    }
+
+    if (diffMs >= 0 && diffHours < 24) {
+        return `${diffHours} hr ago`;
+    }
+
+    if (
+        date.getFullYear() === now.getFullYear() &&
+        date.getMonth() === now.getMonth() &&
+        date.getDate() === now.getDate()
+    ) {
+        return `Today, ${date.toLocaleTimeString("en-PH", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+        })}`;
+    }
+
+    return date.toLocaleDateString("en-PH", {
+        month: "short",
+        day: "numeric"
+    });
+}
+
+
+/* ==========================================
+   ESCAPE DATABASE CONTENT
+========================================== */
+
+function escapeNotificationHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return entities[character];
+    });
+}

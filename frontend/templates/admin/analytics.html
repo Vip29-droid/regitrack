@@ -32,8 +32,8 @@
     <div class="hr">
         <button class="btn ol sm"
                 type="button"
-                id="exportAnalytics">
-            <span>Export CSV</span>
+                id="printAnalytics">
+            <span>Print Analytics</span>
         </button>
     </div>
 
@@ -170,7 +170,7 @@
 
         <div class="card c12 flush" id="reportsCard">
           <div class="sec"><div><h2>Reports</h2><p class="mu">Summaries of registrar operations and document request activity</p></div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><select id="rptType" class="dinp" onchange="renderReport()"><option value="status">Requests by Status</option><option value="type">By Document Type</option><option value="daily">Daily Activity</option><option value="program">By Program</option><option value="fees">Fees Collected</option><option value="aging">Pending Request Aging</option><option value="qr">QR Pickup Passes</option></select><button class="btn ol sm" onclick="exportReport()"><span>Export CSV</span></button><button class="btn ol sm" onclick="window.print()"><span>Print</span></button></div></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><select id="rptType" class="dinp" onchange="renderReport()"><option value="status">Requests by Status</option><option value="type">By Document Type</option><option value="daily">Daily Activity</option><option value="program">By Program</option><option value="fees">Fees Collected</option><option value="aging">Pending Request Aging</option><option value="qr">QR Pickup Passes</option></select><button class="btn ol sm" onclick="exportReport()"><span>Export CSV</span></button></div></div>
           <div style="overflow-x:auto"><table id="rptTable"></table></div>
         </div>
 

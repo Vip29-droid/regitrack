@@ -1332,3 +1332,8 @@ html body *{-webkit-tap-highlight-color:transparent}
     display: block;
     margin: 0 auto;
 }
+
+#wpu::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+

@@ -287,7 +287,7 @@ INSERT INTO `registrar_staff` (`staff_id`, `user_id`, `employee_number`, `depart
 CREATE TABLE `request_details` (
   `details_id` int(11) NOT NULL,
   `reference_code` varchar(50) NOT NULL,
-  `pickup_date` date NOT NULL,
+  `pickup_date` date DEFAULT NULL,
   `progress_step` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
   `rejection_reason` varchar(255) DEFAULT NULL,
   `reviewed_by` int(11) DEFAULT NULL,
@@ -307,7 +307,7 @@ INSERT INTO `request_details` (`details_id`, `reference_code`, `pickup_date`, `p
 (1, 'RG-4K9A2X', '2026-11-14', 3, NULL, 2, '2026-11-09 10:00:00', NULL, NULL, '2026-11-22 15:08:21', '2026-11-22 15:08:21'),
 (2, 'RG-8TQ1ZM', '2026-11-14', 5, NULL, 2, '2026-11-03 09:00:00', NULL, NULL, '2026-11-22 15:08:21', '2026-11-22 15:08:21'),
 (3, 'RG-2PW7LC', '2026-10-28', 5, NULL, 2, '2026-10-22 09:00:00', 2, '2026-10-28 14:00:00', '2026-11-22 15:08:21', '2026-11-22 15:08:21'),
-(4, 'RG-9XD3HB', '0000-00-00', 2, 'Missing ID copy', 2, '2026-10-13 13:00:00', NULL, NULL, '2026-11-22 15:08:21', '2026-11-22 15:08:21'),
+(4, 'RG-9XD3HB', NULL, 2, 'Missing ID copy', 2, '2026-10-13 13:00:00', NULL, NULL, '2026-11-22 15:08:21', '2026-11-22 15:08:21'),
 (5, 'RG-6LM4QW', '2026-10-05', 5, NULL, 2, '2026-09-29 10:00:00', 2, '2026-10-05 15:00:00', '2026-11-22 15:08:21', '2026-11-22 15:08:21'),
 (48, 'RG-2JU2Q8', '2026-11-27', 1, NULL, NULL, NULL, NULL, NULL, '2026-11-24 13:42:59', '2026-11-24 13:42:59'),
 (52, 'RG-WG27Q9', '2026-11-27', 1, NULL, NULL, NULL, NULL, NULL, '2026-11-25 14:27:58', '2026-11-25 14:27:58');

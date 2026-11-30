@@ -3,6 +3,7 @@ from backend.auth.permissions import ROLE_PERMISSIONS
 from flask_login import login_required, current_user
 
 from backend.utils.decorators import permission_required
+from backend.email_service import send_test_email
 
 from backend.admin.admin_service import (
     get_users,
@@ -31,8 +32,7 @@ admin_bp = Blueprint(
 def _actor_details():
     return (
         current_user.user_id,
-        current_user.email,
-        request.remote_addr
+        current_user.email
     )
 
 
@@ -82,7 +82,7 @@ def admin_create_user():
             "message": "A JSON request body is required."
         }), 400
 
-    actor_id, actor_email, ip_address = _actor_details()
+    actor_id, actor_email = _actor_details()
 
     user, error = create_user(
         full_name=data.get("full_name"),
@@ -90,8 +90,7 @@ def admin_create_user():
         password=data.get("password"),
         role_name=data.get("role"),
         actor_id=actor_id,
-        actor_email=actor_email,
-        ip_address=ip_address
+        actor_email=actor_email
     )
 
     if error:
@@ -112,7 +111,7 @@ def admin_update_user(user_id):
             "message": "A JSON request body is required."
         }), 400
 
-    actor_id, actor_email, ip_address = _actor_details()
+    actor_id, actor_email = _actor_details()
 
     user, error = update_user(
         user_id=user_id,
@@ -121,8 +120,7 @@ def admin_update_user(user_id):
         role_name=data.get("role"),
         account_status=data.get("account_status"),
         actor_id=actor_id,
-        actor_email=actor_email,
-        ip_address=ip_address
+        actor_email=actor_email
     )
 
     if error:
@@ -143,14 +141,13 @@ def admin_reset_password(user_id):
             "message": "A JSON request body is required."
         }), 400
 
-    actor_id, actor_email, ip_address = _actor_details()
+    actor_id, actor_email = _actor_details()
 
     success, error = reset_user_password(
         user_id=user_id,
         new_password=data.get("new_password"),
         actor_id=actor_id,
-        actor_email=actor_email,
-        ip_address=ip_address
+        actor_email=actor_email
     )
 
     if not success:
@@ -235,14 +232,13 @@ def admin_update_setting(setting_key):
             "message": "A setting_value is required."
         }), 400
 
-    actor_id, actor_email, ip_address = _actor_details()
+    actor_id, actor_email = _actor_details()
 
     success, error = update_system_setting(
         setting_key=setting_key,
         setting_value=data.get("setting_value"),
         actor_id=actor_id,
-        actor_email=actor_email,
-        ip_address=ip_address
+        actor_email=actor_email
     )
 
     if not success:
@@ -357,3 +353,37 @@ def admin_reports():
         "success": True,
         "requests": requests
     }), 200
+
+
+@admin_bp.route('/api/settings/test-email', methods=['POST'])
+def test_email():
+    data = request.get_json(silent=True) or {}
+
+    receiver = data.get('receiver', '').strip()
+    subject = data.get('subject', '').strip()
+    message = data.get('message', '').strip()
+
+    if not receiver or not subject or not message:
+        return jsonify({
+            'success': False,
+            'message': 'All fields are required.'
+        }), 400
+
+    try:
+        # Call your existing email service here.
+        send_test_email(
+            receiver=receiver,
+            subject=subject,
+            message=message
+        )
+
+        return jsonify({
+            'success': True,
+            'message': 'Test email sent successfully.'
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': str(e)
+        }), 500

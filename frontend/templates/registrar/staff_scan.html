@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/staff_scan.css') }}">
 
@@ -19,6 +20,7 @@
   <header class="top" id="topbar">
     <a href="dashboard" class="mob-brand">
       <div class="mark">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Regitrack Logo" style="width:25px;height:25px;object-fit:contain">
         <svg style="display:none" width="24" height="24" viewBox="0 0 100 100" fill="none">
           <rect x="42" y="8" width="46" height="56" rx="11" transform="rotate(14 42 8)" fill="#e8faee" stroke="#0b5e2b" stroke-width="5"/>
           <line x1="49" y1="24" x2="77" y2="31" stroke="#16a34a" stroke-width="4.5" stroke-linecap="round"/>
@@ -31,12 +33,6 @@
       <span class="hb">Regitrack<small class="hsub">Registrar Portal</small></span>
     </a>
 
-    <div class="srch gs" id="globalSearchWrap">
-      <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-      <input id="globalSearchInput" type="search" placeholder="Jump to request ID, student, or listing..." autocomplete="off">
-      <kbd>/</kbd>
-      <div class="sg" id="searchSuggestions"></div>
-    </div>
 
     <div class="hr">
       <span class="dchip" id="clk" aria-label="Current date and time"></span>
@@ -46,26 +42,18 @@
       </button>
 
       <div class="pw">
-        <button class="ib" id="notifBtn" title="Registrar Alerts" onclick="togglePop('notifPop', event)">
-          <svg class="i" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span class="dot" id="notifDot"></span>
-        </button>
-
-        <div class="pop" id="notifPop">
-          <div class="ph2">
-            <b>Registrar Alerts</b>
-            <button class="lnk" onclick="markAllRead()">Mark all read</button>
-          </div>
-          <div id="notifList"></div>
-        </div>
-      </div>
-
-      <div class="pw">
-        <button class="av" onclick="togglePop('profPop', event)" title="Registrar Profile">RR</button>
+        <button class="av" id="ab"
+                    onclick="togglePop('profPop', event)"
+                    title="Registrar Profile">--</button>
         <div class="pop mp" id="profPop">
           <div style="padding:10px 12px;border-bottom:1px solid var(--bd);margin-bottom:6px">
-            <b style="display:block;font-size:14px">Registrar Staff</b>
-            <span class="mu" style="font-size:12px">registrar@email.com</span>
+            <b id="profileName" style="display:block;font-size:14px">
+                            Loading...
+                        </b>
+
+                        <span class="mu" id="profileEmail" style="font-size:12px">
+                            Loading...
+                        </span>
           </div>
 
           <button class="nv" onclick="toggleTheme();closePops()">
@@ -115,7 +103,7 @@
       <a class="nv" href="request_list">
         <svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         <span>Request List</span>
-        <em class="bg" id="navPendingBadge">5</em>
+        <em class="bg" id="navPendingBadge">-</em>
       </a>
 
       <a class="nv on" href="scan">
@@ -145,12 +133,6 @@
         </div>
       </div>
 
-      <div class="stat3">
-        <div class="card"><span class="mu">Passes verified today</span><b id="sVer">0</b></div>
-        <div class="card"><span class="mu">Documents claimed</span><b id="sCl">0</b></div>
-        <div class="card"><span class="mu">Rejected scans</span><b id="sRej">0</b></div>
-      </div>
-
       <div class="scan-grid">
         <div class="card">
           <div class="sec">
@@ -159,14 +141,20 @@
           </div>
 
           <div class="cam" id="cam">
-            <video id="vid" playsinline muted hidden></video>
+            <div id="qr-reader" style="width:100%;height:100%;"></div>
 
             <div class="ph" id="camPh">
-              <svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              <p>Turn on the webcam or your phone's camera, then hold the student's QR pass inside the frame.</p>
+              <svg class="i" viewBox="0 0 24 24">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+              <p>Turn on the camera and hold the student's QR code inside the frame.</p>
             </div>
 
-            <div class="fr" id="camFr" hidden><i></i><i></i><i></i><i></i></div>
+            <div class="fr" id="camFr" hidden>
+              <i></i><i></i><i></i><i></i>
+            </div>
+
             <div class="ln" id="camLn" hidden></div>
           </div>
 
@@ -191,13 +179,6 @@
             <button class="btn ol sm" onclick="verify(document.getElementById('codeIn').value)">Verify</button>
           </div>
 
-          <div class="simrow">
-            <span class="mu" style="font-size:12.5px">Demo scans:</span>
-            <button class="btn ol xs" onclick="verify('RG-4K9A2X')">Valid pass</button>
-            <button class="btn ol xs" onclick="verify('RG-2PW7LC')">Already redeemed</button>
-            <button class="btn ol xs" onclick="verify('RG-0000XX')">Invalid code</button>
-          </div>
-
           <div class="sec" style="margin:22px 0 12px"><h2>Result</h2></div>
 
           <div class="res" id="res">
@@ -218,10 +199,9 @@
             <thead>
               <tr>
                 <th>Time</th>
-                <th>Request ID</th>
-                <th>Student</th>
+                <th>Reference Code</th>
+                <th>Student Name</th>
                 <th>Document</th>
-                <th>Pass code</th>
                 <th>QR status</th>
               </tr>
             </thead>
@@ -234,6 +214,6 @@
 </div>
 
 <div id="ts" aria-live="polite"></div>
-
+<script src="https://unpkg.com/html5-qrcode"></script>
 </body>
 </html>

@@ -1,5 +1,8 @@
-
+import hashlib
+import secrets
+from backend.email_service import send_request_status_email
 from datetime import date, timedelta
+from backend.notification_service import notify_student_request_status
 
 from db_connection import get_connection
 
@@ -369,8 +372,6 @@ def get_registrar_requests(user_id):
                     "%Y-%m-%d %H:%M:%S"
                 )
 
-            request["total_fee"] = float(request["total_fee"] or 0)
-
         return requests, None
 
     except Exception as error:
@@ -384,3 +385,729 @@ def get_registrar_requests(user_id):
 
         if connection:
             connection.close()
+
+
+
+def get_registrar_request_details(user_id, request_id):
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # ==========================================
+        # 1. VERIFY REGISTRAR STAFF
+        # ==========================================
+
+        cursor.execute(
+            """
+            SELECT r.role_name
+            FROM users u
+            INNER JOIN roles r
+                ON u.role_id = r.role_id
+            WHERE u.user_id = %s
+              AND u.account_status = 'Active'
+            LIMIT 1
+            """,
+            (user_id,)
+        )
+
+        user = cursor.fetchone()
+
+        if not user or user["role_name"] != "Registrar Staff":
+            return None, "Unauthorized access."
+
+        # ==========================================
+        # 2. FETCH SELECTED REQUEST
+        # ==========================================
+
+        cursor.execute(
+            """
+            SELECT
+                dr.request_id,
+                dr.reference_number,
+                dr.status,
+                dr.quantity,
+                dr.purpose,
+                dr.submitted_at,
+                dr.released_at,
+                dr.ready_at,
+                dr.remarks,
+                dr.document_id,
+                dr.total_fee,
+                
+
+                s.student_number,
+                u.full_name AS student_name,
+                u.email AS student_email,
+
+                d.document_name,
+                
+
+                CASE
+                    WHEN dr.status = 'Ready for Pickup' THEN qr.used_at
+                    ELSE NULL
+                END AS used_at
+
+            FROM document_requests dr
+
+            INNER JOIN students s
+                ON dr.student_id = s.student_id
+
+            INNER JOIN users u
+                ON s.user_id = u.user_id
+
+            INNER JOIN documents d
+                ON dr.document_id = d.document_id
+            
+            LEFT JOIN qr_tokens qr
+                ON qr.request_id = dr.request_id
+
+            WHERE dr.request_id = %s
+            LIMIT 1
+            """,
+            (request_id,)
+        )
+
+        request = cursor.fetchone()
+
+        if not request:
+            return None, "Request not found."
+
+        # ==========================================
+        # 3. FORMAT DATA
+        # ==========================================
+
+        if request.get("submitted_at"):
+            request["submitted_at"] = request["submitted_at"].strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+
+        if request.get("released_at"):
+            request["released_at"] = request["released_at"].strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+
+        if request.get("ready_at"):
+            request["ready_at"] = request["ready_at"].strftime(
+                        "%Y-%m-%d %H:%M:%S"
+                    )
+
+        if request.get("used_at"):
+                    request["used_at"] = request["used_at"].strftime(
+                                "%Y-%m-%d %H:%M:%S"
+                            )
+        
+
+
+        # ==========================================
+        # 4. FETCH DOCUMENT REQUIREMENTS
+        # ==========================================
+
+        cursor.execute("""
+            SELECT
+                requirement_id,
+                requirement_text,
+                is_required
+            FROM document_requirements
+            WHERE document_id = %s
+            ORDER BY requirement_id ASC
+        """, (request["document_id"],))
+
+        requirements = cursor.fetchall()
+
+        request["requirements"] = requirements
+        
+        # ==========================================
+        # 4. FETCH REQUEST STATUS HISTORY
+        # ==========================================
+
+        cursor.execute(
+            """
+            SELECT
+                new_status,
+                changed_at
+
+            FROM request_status_history
+
+            WHERE request_id = %s
+
+            ORDER BY changed_at ASC
+            """,
+            (request_id,)
+        )
+
+        history = cursor.fetchall()
+
+        for item in history:
+            if item.get("changed_at"):
+                item["changed_at"] = item["changed_at"].strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+
+        request["timeline"] = history
+
+        return request, None
+
+    except Exception as error:
+        print("Registrar request detail service error:", error)
+
+        return None, "Unable to retrieve request details."
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+def decide_registrar_request(user_id, request_id, new_status, remarks):
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # 1. Verify Registrar Staff
+        cursor.execute("""
+            SELECT r.role_name
+            FROM users u
+            INNER JOIN roles r ON u.role_id = r.role_id
+            WHERE u.user_id = %s
+              AND u.account_status = 'Active'
+            LIMIT 1
+        """, (user_id,))
+
+        user = cursor.fetchone()
+
+        if not user or user["role_name"] != "Registrar Staff":
+            return False, "Unauthorized access."
+
+        # 2. Check request
+        cursor.execute("""
+            SELECT request_id, status
+            FROM document_requests
+            WHERE request_id = %s
+            LIMIT 1
+        """, (request_id,))
+
+        req = cursor.fetchone()
+
+        if not req:
+            return False, "Request not found."
+
+        if req["status"] not in ["Submitted", "Processing"]:
+            return False, "This request can no longer be approved or rejected."
+
+        # 3. Update request status, remarks, and ready_at
+        cursor.execute("""
+            UPDATE document_requests
+            SET
+                status = %s,
+                remarks = %s,
+                ready_at = CASE
+                    WHEN %s = 'Ready for Pickup' THEN NOW()
+                    ELSE ready_at
+                END
+            WHERE request_id = %s
+        """, (
+            new_status,
+            remarks,
+            new_status,
+            request_id
+        ))
+
+        # 4. Record status history
+        cursor.execute("""
+            INSERT INTO request_status_history
+                (request_id, previous_status, new_status, changed_by, remarks, changed_at)
+            VALUES (%s, %s, %s, %s, %s, NOW())
+        """, (
+            request_id,
+            req["status"],
+            new_status,
+            user_id,
+            remarks
+        ))
+
+        # 4. Generate QR token when approved (Ready for Pickup)
+        if new_status == "Ready for Pickup":
+            # token_hash and expires_at are required (NOT NULL) columns.
+            # Strict databases such as TiDB reject the insert without them.
+            token_hash = hashlib.sha256(
+                secrets.token_urlsafe(32).encode("utf-8")
+            ).hexdigest()
+
+            cursor.execute("""
+                INSERT INTO qr_tokens (request_id, token_hash, expires_at)
+                VALUES (%s, %s, DATE_ADD(NOW(), INTERVAL 7 DAY))
+            """, (request_id, token_hash))
+
+        connection.commit()
+        notify_student_request_status(
+                    request_id,
+                    new_status,
+                    remarks
+                )
+        return True, None
+
+    except Exception as error:
+        if connection:
+            connection.rollback()
+
+        print("Decision service error:", error)
+        return False, "Unable to update request."
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+
+
+def get_registrar_pending_count(user_id):
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # Verify Registrar Staff
+        cursor.execute("""
+            SELECT r.role_name
+            FROM users u
+            INNER JOIN roles r ON u.role_id = r.role_id
+            WHERE u.user_id = %s
+              AND u.account_status = 'Active'
+            LIMIT 1
+        """, (user_id,))
+
+        user = cursor.fetchone()
+
+        if not user or user["role_name"] != "Registrar Staff":
+            return None, "Unauthorized access."
+
+        # Count requests needing action
+        cursor.execute("""
+            SELECT COUNT(*) AS pending_count
+            FROM document_requests
+            WHERE status IN ('Submitted', 'Processing')
+        """)
+
+        result = cursor.fetchone()
+
+        return result["pending_count"], None
+
+    except Exception as error:
+        print("Pending count service error:", error)
+        return None, "Unable to retrieve pending requests."
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+
+
+def release_registrar_request(user_id, request_id, checked_requirements,
+                             payment_verified, fee_verified):
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # ==========================================
+        # 1. VERIFY REGISTRAR STAFF
+        # ==========================================
+
+        cursor.execute("""
+            SELECT u.user_id, u.email, r.role_name
+            FROM users u
+            INNER JOIN roles r ON u.role_id = r.role_id
+            WHERE u.user_id = %s
+              AND u.account_status = 'Active'
+            LIMIT 1
+        """, (user_id,))
+
+        user = cursor.fetchone()
+
+        if not user or user["role_name"] != "Registrar Staff":
+            return False, "Unauthorized access."
+
+        # ==========================================
+        # 2. LOCK AND CHECK REQUEST
+        # ==========================================
+
+        cursor.execute("""
+            SELECT request_id, document_id, status, reference_number
+            FROM document_requests
+            WHERE request_id = %s
+            LIMIT 1
+            FOR UPDATE
+        """, (request_id,))
+
+        req = cursor.fetchone()
+
+        if not req:
+            return False, "Request not found."
+
+        if req["status"] != "Ready for Pickup":
+            return False, "This request is not ready for release."
+
+
+        # ==========================================
+        # 4. VERIFY REQUIREMENTS CHECKLIST
+        # ==========================================
+
+        cursor.execute("""
+            SELECT requirement_id
+            FROM document_requirements
+            WHERE document_id = %s
+              AND is_required = 1
+        """, (req["document_id"],))
+
+        required_requirements = {
+            item["requirement_id"] for item in cursor.fetchall()
+        }
+
+        checked_requirements = set(checked_requirements or [])
+
+        if not required_requirements.issubset(checked_requirements):
+            return False, "Not all required documents have been verified."
+
+        # ==========================================
+        # 5. VERIFY PAYMENT CHECKLIST
+        # ==========================================
+
+        if not payment_verified or not fee_verified:
+            return False, "Payment verification is incomplete."
+
+        # ==========================================
+        # 6. UPDATE DOCUMENT REQUEST
+        # ==========================================
+
+        cursor.execute("""
+            UPDATE document_requests
+            SET status = 'Released',
+                released_at = NOW()
+            WHERE request_id = %s
+        """, (request_id,))
+
+        # ==========================================
+        # 8. RECORD STATUS HISTORY
+        # ==========================================
+
+        cursor.execute("""
+            INSERT INTO request_status_history
+                (request_id, previous_status, new_status,
+                 changed_by, remarks, changed_at)
+            VALUES (%s, %s, %s, %s, %s, NOW())
+        """, (
+            request_id,
+            req["status"],
+            "Released",
+            user_id,
+            "Requirements and payment verified. Document released."
+        ))
+
+        # ==========================================
+        # 9. RECORD AUDIT LOG
+        # ==========================================
+
+        cursor.execute("""
+            INSERT INTO audit_logs
+                (user_id, actor_email, action, details, created_at)
+            VALUES (%s, %s, %s, %s, NOW())
+        """, (
+            user_id,
+            user["email"],
+            "Document Request Released",
+            f"Released document request {req['reference_number']} "
+            f"(Request ID: {request_id}) after requirements and payment verification."
+        ))
+
+        # ==========================================
+        # 10. COMMIT
+        # ==========================================
+
+        connection.commit()
+        notify_student_request_status(request_id, "Released")
+        return True, None
+
+    except Exception as error:
+        if connection:
+            connection.rollback()
+
+        print("Release service error:", error)
+        return False, "Unable to release document request."
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+
+
+def get_claim_logs():
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT
+                qr.used_at,
+                dr.reference_number,
+                u.full_name AS student_name,
+                d.document_name
+            FROM qr_tokens qr
+            INNER JOIN document_requests dr
+                ON qr.request_id = dr.request_id
+            INNER JOIN students s
+                ON dr.student_id = s.student_id
+            INNER JOIN users u
+                ON s.user_id = u.user_id
+            INNER JOIN documents d
+                ON dr.document_id = d.document_id
+            WHERE qr.used_at IS NOT NULL
+            ORDER BY qr.used_at DESC
+        """)
+
+        return cursor.fetchall(), None
+
+    except Exception:
+        return None, "Unable to retrieve claim logs."
+
+    finally:
+        if cursor:
+            cursor.close()
+        if connection:
+            connection.close()
+
+
+# ================= SCAN REQUEST =================
+
+def get_request_by_reference(reference_number):
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT
+                dr.request_id,
+                dr.reference_number,
+                dr.status,
+                s.student_number,
+                u.full_name AS student_name,
+                d.document_name
+
+            FROM document_requests dr
+
+            INNER JOIN students s
+                ON dr.student_id = s.student_id
+
+            INNER JOIN users u
+                ON s.user_id = u.user_id
+
+            INNER JOIN documents d
+                ON dr.document_id = d.document_id
+
+            WHERE dr.reference_number = %s
+            LIMIT 1
+        """, (reference_number,))
+
+        request_data = cursor.fetchone()
+
+        if not request_data:
+            return None
+
+        return request_data
+
+    except Exception as e:
+        print("Get Request By Reference Error:", e)
+        raise
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+
+# ================= REDEEM QR REQUEST =================
+
+def redeem_registrar_qr_request(user_id, request_id):
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        connection.start_transaction()
+
+        # Check request status and lock the request
+        cursor.execute("""
+            SELECT request_id, status
+            FROM document_requests
+            WHERE request_id = %s
+            FOR UPDATE
+        """, (request_id,))
+
+        request_data = cursor.fetchone()
+
+        if not request_data:
+            connection.rollback()
+            return False, "Request not found."
+
+        if request_data["status"] != "Ready for Pickup":
+            connection.rollback()
+            return False, "Only requests that are Ready for Pickup can be redeemed."
+
+        # Retrieve and lock the QR token
+        cursor.execute("""
+            SELECT qr_token_id, used_at
+            FROM qr_tokens
+            WHERE request_id = %s
+            ORDER BY qr_token_id DESC
+            LIMIT 1
+            FOR UPDATE
+        """, (request_id,))
+
+        qr_data = cursor.fetchone()
+
+        if not qr_data:
+            connection.rollback()
+            return False, "No QR token found for this request."
+
+        if qr_data["used_at"] is not None:
+            connection.rollback()
+            return False, "This QR code has already been redeemed."
+
+        # Mark QR token as used
+        cursor.execute("""
+            UPDATE qr_tokens
+            SET used_at = NOW()
+            WHERE qr_token_id = %s
+              AND used_at IS NULL
+        """, (qr_data["qr_token_id"],))
+
+        if cursor.rowcount != 1:
+            connection.rollback()
+            return False, "This QR code has already been redeemed."
+
+        connection.commit()
+
+        return True, "QR code successfully redeemed."
+
+    except Exception as e:
+        if connection:
+            connection.rollback()
+
+        print("Redeem QR Request Error:", e)
+        return False, "An error occurred while redeeming the QR code."
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+def start_registrar_review(user_id, request_id):
+    connection = get_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        connection.start_transaction()
+
+        # Verify that the request exists and lock it
+        cursor.execute("""
+            SELECT request_id, status
+            FROM document_requests
+            WHERE request_id = %s
+            FOR UPDATE
+        """, (request_id,))
+
+        request = cursor.fetchone()
+
+        if not request:
+            connection.rollback()
+            return False, "Request not found."
+
+        # Only change Submitted requests
+        if request["status"] != "Submitted":
+            connection.rollback()
+
+            if request["status"] == "Processing":
+                return True, "Request is already being processed."
+
+            return True, "No status change is needed."
+
+        # Update request status
+        cursor.execute("""
+            UPDATE document_requests
+            SET status = 'Processing'
+            WHERE request_id = %s
+              AND status = 'Submitted'
+        """, (request_id,))
+
+        # Record status history
+        cursor.execute("""
+            INSERT INTO request_status_history (
+                request_id,
+                previous_status,
+                new_status,
+                changed_by,
+                remarks,
+                changed_at
+            )
+            VALUES (%s, %s, %s, %s, %s, NOW())
+        """, (
+            request_id,
+            "Submitted",
+            "Processing",
+            user_id,
+            "Registrar opened the request for review."
+        ))
+
+        connection.commit()
+        notify_student_request_status(request_id, "Processing")
+        return True, "Request is now being processed."
+
+    except Exception as e:
+        connection.rollback()
+        print("Start review error:", e)
+        return False, "Unable to update request status."
+
+    finally:
+        cursor.close()
+        connection.close()
+
+

@@ -1,4 +1,5 @@
 import re
+from backend.email_service import send_welcome_email
 
 from db_connection import get_connection
 from backend.auth.password_handler import hash_password
@@ -12,6 +13,48 @@ def _write_audit(cursor, user_id, actor_email, action, details):
         """,
         (user_id, actor_email, action, details)
     )
+
+def create_student_welcome_notification(user_id):
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            INSERT INTO notifications (
+                user_id,
+                request_id,
+                title,
+                message,
+                is_read,
+                created_at
+            )
+            VALUES (%s, NULL, %s, %s, 0, NOW())
+        """, (
+            user_id,
+            "Welcome to REGITRACK!",
+            "Your student account has been successfully created. "
+            "You can now log in and submit document requests."
+        ))
+
+        connection.commit()
+        return True
+
+    except Exception as e:
+        if connection:
+            connection.rollback()
+
+        print("Welcome notification error:", e)
+        return False
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
 
 def register_student(full_name, student_number, program, year_level, email, password):
 
@@ -194,6 +237,21 @@ def register_student(full_name, student_number, program, year_level, email, pass
         # =====================================
 
         connection.commit()
+
+        # =====================================
+        # 10. SEND WELCOME NOTIFICATION
+        # =====================================
+
+        create_student_welcome_notification(user_id)
+
+        # =====================================
+        # 11. SEND WELCOME EMAIL
+        # =====================================
+
+        send_welcome_email(
+            recipient=email,
+            student_name=full_name
+        )
 
         return {
             "user_id": user_id,

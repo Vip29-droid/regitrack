@@ -28,6 +28,13 @@ from backend.documents.document_service import (
     get_document_requirements
 )
 
+from backend.notification_service import (
+    get_student_notifications,
+    mark_student_notification_read,
+    mark_all_student_notifications_read,
+    get_student_notification_by_id
+)
+
 
 
 
@@ -193,12 +200,17 @@ def requirements_api(document_id):
     }), 200
 
 
+# =========================================
 # SUBMIT REQUEST API
+# =========================================
 @student_bp.route("/api/requests", methods=["POST"])
 @login_required
 @role_required(STUDENT)
 def submit_request_api():
 
+    # =========================================
+    # VALIDATE JSON BODY
+    # =========================================
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -207,27 +219,25 @@ def submit_request_api():
             "message": "A JSON request body is required."
         }), 400
 
-    result, error = submit_document_request(
-        current_user.user_id,
-        data
-    )
-
-    if error:
-        return jsonify({
-            "success": False,
-            "message": error
-        }), 400
-
+    # =========================================
+    # EXTRACT REQUEST DATA
+    # =========================================
     document_id = data.get("document_id")
     purpose = data.get("purpose", "")
     quantity = data.get("quantity", 1)
 
+    # =========================================
+    # VALIDATE REQUIRED FIELDS
+    # =========================================
     if not document_id:
         return jsonify({
             "success": False,
             "message": "Document selection is required."
         }), 400
 
+    # =========================================
+    # VALIDATE DATA TYPES
+    # =========================================
     try:
         document_id = int(document_id)
         quantity = int(quantity)
@@ -241,7 +251,6 @@ def submit_request_api():
     # =========================================
     # SUBMIT DOCUMENT REQUEST
     # =========================================
-
     result, error = submit_document_request(
         user_id=current_user.user_id,
         data={
@@ -254,7 +263,6 @@ def submit_request_api():
     # =========================================
     # HANDLE SUBMISSION ERROR
     # =========================================
-
     if error:
         return jsonify({
             "success": False,
@@ -270,12 +278,12 @@ def submit_request_api():
     # =========================================
     # RETURN SUCCESSFUL REQUEST DATA
     # =========================================
-
     return jsonify({
         "success": True,
         "message": "Document request submitted successfully.",
         "data": result
     }), 201
+
 
 
 # MY REQUESTS API
@@ -364,4 +372,168 @@ def student_profile_api():
     return jsonify({
         "success": True,
         "profile": profile
+    }), 200
+
+
+
+# ==========================================
+# STUDENT NOTIFICATIONS API
+# ==========================================
+
+
+# GET ALL STUDENT NOTIFICATIONS
+@student_bp.route("/api/notifications", methods=["GET"])
+@login_required
+@role_required(STUDENT)
+def student_get_notifications():
+
+    user_id = current_user.user_id
+
+    result, error = get_student_notifications(user_id)
+
+    if error:
+        return jsonify({
+            "success": False,
+            "message": error
+        }), 500
+
+    notifications = result["notifications"]
+
+    # Convert database values into JSON-compatible values
+    for notification in notifications:
+
+        if notification.get("created_at"):
+            notification["created_at"] = (
+                notification["created_at"].isoformat()
+            )
+
+        notification["is_read"] = bool(
+            notification["is_read"]
+        )
+
+    return jsonify({
+        "success": True,
+        "notifications": notifications,
+        "unread_count": result["unread_count"]
+    }), 200
+
+
+# MARK ONE NOTIFICATION AS READ
+@student_bp.route(
+    "/api/notifications/<int:notification_id>/read",
+    methods=["PATCH"]
+)
+@login_required
+@role_required(STUDENT)
+def student_mark_notification_read(notification_id):
+
+    user_id = current_user.user_id
+
+    success, error = mark_student_notification_read(
+        user_id,
+        notification_id
+    )
+
+    if not success:
+
+        status_code = (
+            404 if error == "Notification not found." else 500
+        )
+
+        return jsonify({
+            "success": False,
+            "message": error
+        }), status_code
+
+    return jsonify({
+        "success": True,
+        "message": "Notification marked as read."
+    }), 200
+
+
+# MARK ALL NOTIFICATIONS AS READ
+@student_bp.route(
+    "/api/notifications/read-all",
+    methods=["PATCH"]
+)
+@login_required
+@role_required(STUDENT)
+def student_mark_all_notifications_read():
+
+    user_id = current_user.user_id
+
+    success, error = mark_all_student_notifications_read(
+        user_id
+    )
+
+    if not success:
+        return jsonify({
+            "success": False,
+            "message": error
+        }), 500
+
+    return jsonify({
+        "success": True,
+        "message": "All notifications marked as read."
+    }), 200
+
+
+
+# ==========================================
+# GET ONE NOTIFICATION AND ITS REQUEST DETAILS
+# ==========================================
+
+@student_bp.route(
+    "/api/notifications/<int:notification_id>",
+    methods=["GET"]
+)
+@login_required
+@role_required(STUDENT)
+def student_notification_detail_api(notification_id):
+
+    user_id = current_user.user_id
+
+    notification, error = get_student_notification_by_id(
+        user_id,
+        notification_id
+    )
+
+    if error:
+        return jsonify({
+            "success": False,
+            "message": error
+        }), 500
+
+    if not notification:
+        return jsonify({
+            "success": False,
+            "message": "Notification not found."
+        }), 404
+
+    request_data = None
+
+    # Retrieve request details only when this notification
+    # is connected to a document request.
+    if notification["request_id"] is not None:
+
+        request_data = get_request_details(
+            user_id,
+            notification["request_id"]
+        )
+
+    created_at = notification["created_at"]
+
+    return jsonify({
+        "success": True,
+        "notification": {
+            "notification_id": notification["notification_id"],
+            "request_id": notification["request_id"],
+            "title": notification["title"],
+            "message": notification["message"],
+            "is_read": bool(notification["is_read"]),
+            "created_at": (
+                created_at.isoformat() if created_at else None
+            )
+        },
+        "request": request_data
     }), 200
