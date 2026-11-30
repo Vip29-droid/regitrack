@@ -1,11 +1,76 @@
+import json
 import os
 import re
 import smtplib
+import urllib.error
+import urllib.request
 
 from email.message import EmailMessage
 from dotenv import load_dotenv
 
 load_dotenv()
+
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _sender_address():
+    """Address the emails come from: MAIL_FROM (Brevo) or MAIL_USERNAME (Gmail)."""
+    return os.getenv("MAIL_FROM") or os.getenv("MAIL_USERNAME")
+
+
+def _mail_configured():
+    """True when either Brevo (web API) or Gmail (SMTP) is set up."""
+    if os.getenv("BREVO_API_KEY") and os.getenv("MAIL_FROM"):
+        return True
+    return bool(os.getenv("MAIL_USERNAME") and os.getenv("MAIL_PASSWORD"))
+
+
+def _send_with_brevo(email):
+    """Send through Brevo's HTTPS API. Works on hosts that block SMTP ports."""
+    text_part = email.get_body(preferencelist=("plain",))
+    html_part = email.get_body(preferencelist=("html",))
+
+    payload = {
+        "sender": {
+            "email": os.getenv("MAIL_FROM"),
+            "name": os.getenv("MAIL_FROM_NAME", "RegiTrack"),
+        },
+        "to": [{"email": email["To"]}],
+        "subject": email["Subject"],
+    }
+    if text_part is not None:
+        payload["textContent"] = text_part.get_content()
+    if html_part is not None:
+        payload["htmlContent"] = html_part.get_content()
+
+    request = urllib.request.Request(
+        BREVO_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "api-key": os.getenv("BREVO_API_KEY"),
+            "content-type": "application/json",
+            "accept": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=15):
+            return
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"Brevo error {error.code}: {detail}") from None
+
+
+def _deliver(email):
+    """Send one EmailMessage using Brevo if configured, otherwise Gmail SMTP."""
+    if os.getenv("BREVO_API_KEY") and os.getenv("MAIL_FROM"):
+        _send_with_brevo(email)
+        return
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as smtp:
+        smtp.login(os.getenv("MAIL_USERNAME"), os.getenv("MAIL_PASSWORD"))
+        smtp.send_message(email)
 
 
 def send_request_status_email(
@@ -17,10 +82,9 @@ def send_request_status_email(
     remarks=None
 ):
     try:
-        sender = os.getenv("MAIL_USERNAME")
-        password = os.getenv("MAIL_PASSWORD")
+        sender = _sender_address()
 
-        if not sender or not password:
+        if not _mail_configured():
             print("Email configuration is missing.")
             return False
 
@@ -89,9 +153,7 @@ REGITRACK
         email["To"] = recipient
         email.set_content(message_body)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender, password)
-            smtp.send_message(email)
+        _deliver(email)
 
         print(f"Email sent to {recipient}")
         return True
@@ -104,10 +166,9 @@ REGITRACK
 
 def send_welcome_email(recipient, student_name):
     try:
-        sender = os.getenv("MAIL_USERNAME")
-        password = os.getenv("MAIL_PASSWORD")
+        sender = _sender_address()
 
-        if not sender or not password:
+        if not _mail_configured():
             print("Email configuration is missing.")
             return False
 
@@ -138,9 +199,7 @@ Registrar's Office
 REGITRACK
 """)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender, password)
-            smtp.send_message(email)
+        _deliver(email)
 
         print(f"Welcome email sent to {recipient}")
         return True
@@ -152,10 +211,9 @@ REGITRACK
 
 def send_staff_welcome_email(recipient, full_name, role_name, temporary_password):
     try:
-        sender = os.getenv("MAIL_USERNAME")
-        password = os.getenv("MAIL_PASSWORD")
+        sender = _sender_address()
 
-        if not sender or not password:
+        if not _mail_configured():
             print("Email configuration is missing.")
             return False
 
@@ -191,9 +249,7 @@ Regards,
 REGITRACK Administration
 """)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender, password)
-            smtp.send_message(email)
+        _deliver(email)
 
         print(f"Staff welcome email sent to {recipient}")
         return True
@@ -211,10 +267,9 @@ def send_role_change_email(
     changed_by
 ):
     try:
-        sender = os.getenv("MAIL_USERNAME")
-        password = os.getenv("MAIL_PASSWORD")
+        sender = _sender_address()
 
-        if not sender or not password:
+        if not _mail_configured():
             print("Email configuration is missing.")
             return False
 
@@ -245,9 +300,7 @@ Thank you,
 REGITRACK Administration
 """)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender, password)
-            smtp.send_message(email)
+        _deliver(email)
 
         print(f"Role change email sent to {recipient}")
         return True
@@ -259,10 +312,9 @@ REGITRACK Administration
 
 def send_test_email(receiver, subject, message):
     try:
-        sender = os.getenv("MAIL_USERNAME")
-        password = os.getenv("MAIL_PASSWORD")
+        sender = _sender_address()
 
-        if not sender or not password:
+        if not _mail_configured():
             print("Email configuration is missing.")
             return False, "Email configuration is missing."
 
@@ -282,16 +334,14 @@ def send_test_email(receiver, subject, message):
         email["To"] = receiver
         email.set_content(message)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender, password)
-            smtp.send_message(email)
+        _deliver(email)
 
         print(f"Test email sent to {receiver}")
         return True, "Test email sent successfully."
 
     except Exception as e:
         print("Test email sending error:", e)
-        return False, "Failed to send test email. Please check your SMTP configuration."
+        return False, "Failed to send test email. Please check your email configuration."
 
 
 
@@ -302,10 +352,9 @@ def send_password_reset_code(
     expires_minutes=10
 ):
     try:
-        sender = os.getenv("MAIL_USERNAME")
-        password = os.getenv("MAIL_PASSWORD")
+        sender = _sender_address()
 
-        if not sender or not password:
+        if not _mail_configured():
             print("Email configuration is missing.")
             return False
 
@@ -349,9 +398,7 @@ Registrar's Office
 REGITRACK
 """)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender, password)
-            smtp.send_message(email)
+        _deliver(email)
 
         print(f"Password reset code sent to {recipient}")
         return True
@@ -364,10 +411,9 @@ REGITRACK
 
 def send_password_changed_email(recipient, student_name):
     try:
-        sender = os.getenv("MAIL_USERNAME")
-        password = os.getenv("MAIL_PASSWORD")
+        sender = _sender_address()
 
-        if not sender or not password:
+        if not _mail_configured():
             print("Email configuration is missing.")
             return False
 
@@ -393,9 +439,7 @@ Registrar's Office
 REGITRACK
 """)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender, password)
-            smtp.send_message(email)
+        _deliver(email)
 
         print(f"Password change confirmation sent to {recipient}")
         return True
