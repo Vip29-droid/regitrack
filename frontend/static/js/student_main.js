@@ -1,3 +1,16 @@
+
+function escapeHTML(value) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    };
+
+    return String(value ?? '').replace(/[&<>"']/g, char => map[char]);
+}
+
 // Extracted prototype JavaScript from the supplied REGITRACK interface.
 (function(){
   var currentRole="student";
@@ -158,6 +171,7 @@ function go(id) {
     // Retrieve dashboard data from Flask.
     if (id === 's-home') {
         loadDashboard();
+        loadStudentNotifications();
     }
 
     // Retrieve request history from Flask.
@@ -709,13 +723,6 @@ paint();
             }
         });
 
-        // Forgot password message.
-        q('#lg-forgot').addEventListener('click', () => {
-            toast(
-                'Password reset will be added soon. For now, contact the registrar office.'
-            );
-        });
-
         // Reset the login screen when it is opened again.
         new MutationObserver(() => {
             if (!R.hidden) {
@@ -937,14 +944,11 @@ async function loadDashboard() {
     // =====================================
 
     const statusClasses = {
-        'Submitted': 'p1',
-        'Under Review': 'p2',
+        'Submitted': 'p2',
         'Processing': 'p3',
-        'Ready for Pickup': 'p4',
-        'Released': 'p5',
-        'Rejected': 'p1',
-        'Cancelled': 'p1',
-        'On Hold': 'p2'
+        'Ready for Pickup': 'p1',
+        'Released': 'p4',
+        'Rejected': 'pr',
     };
 
     const updateBadge = (element, status) => {
@@ -1117,7 +1121,7 @@ async function loadDashboard() {
 
                 updateProgress(null);
 
-                // Button directs to the request page
+                // Button directs to theupdateBadge request page
                 if (latestButton) {
                     latestButton.textContent = 'Request Now';
 
@@ -1435,14 +1439,11 @@ function renderRequestHistory(filter = 'all') {
     if (empty) empty.hidden = true;
 
     const statusClasses = {
-        'Submitted': 'p1',
-        'Under Review': 'p2',
+        'Submitted': 'p2',
         'Processing': 'p3',
-        'Ready for Pickup': 'p4',
-        'Released': 'p5',
-        'Rejected': 'pr',
-        'Cancelled': 'p1',
-        'On Hold': 'p2'
+        'Ready for Pickup': 'p1',
+        'Released': 'p4',
+        'Rejected': 'pr'
     };
 
     function getCategory(status) {
@@ -2036,9 +2037,26 @@ async function loadRequestDetail(requestId) {
 
 function renderRequestDetail(request) {
 
+    // NORMALIZE STATUS FIRST
+    const status = (request.status || '')
+        .toLowerCase()
+        .replace(/[_-]/g, ' ')
+        .trim();
+
     // BASIC INFORMATION
     document.getElementById('detailDocumentName').textContent =
         request.document_name || 'Document Request';
+
+    const documentCode = document.getElementById(
+    'detailDocumentCode'
+    );
+
+    if (documentCode) {
+        documentCode.textContent =
+            request.document_code
+                ? `Document Code: ${request.document_code}`
+                : '';
+    }
 
     document.getElementById('detailRequestMeta').textContent =
         `${request.request_code || request.request_id} · Submitted ${request.submitted_at || '--'}`;
@@ -2095,35 +2113,85 @@ function renderRequestDetail(request) {
             ? formatRequestDate(request.ready_at)
             : 'Not yet scheduled';
 
+    // RELEASED DATE
+    const releasedRow = document.getElementById(
+        'detailReleasedRow'
+    );
+
+    const releasedDate = document.getElementById(
+        'detailReleasedDate'
+    );
+
+    if (releasedRow && releasedDate) {
+        releasedRow.hidden = !request.released_at;
+
+        releasedDate.textContent = request.released_at
+            ? formatRequestDate(request.released_at)
+            : '--';
+    }
+
+
+    // REJECTION REASON
+    const rejectionRow = document.getElementById(
+        'detailRejectionRow'
+    );
+
+    const rejectionElement = document.getElementById(
+        'detailRejectionReason'
+    );
+
+    if (rejectionRow && rejectionElement) {
+
+        const isRejected = status === 'rejected';
+
+        rejectionRow.hidden = !isRejected;
+
+        rejectionElement.textContent = isRejected
+            ? request.remarks || 'No rejection reason provided.'
+            : '--';
+    }
     // REFERENCE NUMBER
     document.getElementById('detailReferenceNumber').textContent =
         request.reference_number || '--';
     
-     // COPY REFERENCE NUMBER
+    // COPY REFERENCE NUMBER
     const copyButton = document.getElementById('copyReference');
+    const copyMessage = document.getElementById('detailCopyMessage');
 
     if (copyButton) {
+
         copyButton.onclick = async () => {
-            if (!request.reference_number) return;
+
+            const referenceNumber = request.reference_number;
+
+            if (!referenceNumber) return;
 
             try {
-                await navigator.clipboard.writeText(
-                    request.reference_number
-                );
+
+                await navigator.clipboard.writeText(referenceNumber);
+
+                // Show confirmation
+                if (copyMessage) {
+                    copyMessage.hidden = false;
+                    copyMessage.textContent = 'Copied!';
+                }
 
                 copyButton.title = 'Copied!';
+                copyButton.setAttribute('aria-label', 'Reference number copied');
+
             } catch (error) {
+
                 console.error('Copy reference error:', error);
+
+                if (copyMessage) {
+                    copyMessage.hidden = false;
+                    copyMessage.textContent = 'Unable to copy';
+                }
+
             }
+
         };
     }
-
-
-    // STATUS
-    const status = (request.status || '')
-        .toLowerCase()
-        .replace(/[_-]/g, ' ')
-        .trim();
 
     renderRequestProgress(status);
 
@@ -2133,8 +2201,11 @@ function renderRequestDetail(request) {
     // ACTIVITY TIMELINE
     renderRequestActivity(request.status_history || []);
 
-    // EMAIL UPDATES
-    renderEmailUpdates(request.email_updates || []);
+    // REQUEST-SPECIFIC NOTIFICATIONS
+    renderRequestNotifications(
+        request.notifications || [],
+        request.request_id
+    );
 
 }
 
@@ -2158,90 +2229,123 @@ function formatRequestDate(dateValue) {
     });
 }
 
-
+/* ==========================================
+   STUDENT REQUEST PROGRESS
+========================================== */
 
 function renderRequestProgress(status) {
 
-    const steps = [
-        'submitted',
-        'review',
-        'processing',
-        'ready',
-        'released'
-    ];
-
-    let currentStep = 0;
-
-    if (status.includes('submitted')) {
-        currentStep = 0;
-    } else if (
-        status.includes('review') ||
-        status.includes('approved')
-    ) {
-        currentStep = 1;
-    } else if (
-        status.includes('processing') ||
-        status.includes('in progress')
-    ) {
-        currentStep = 2;
-    } else if (
-        status.includes('ready')
-    ) {
-        currentStep = 3;
-    } else if (
-        status.includes('released') ||
-        status.includes('claimed')
-    ) {
-        currentStep = 4;
-    } else if (
-        status.includes('rejected') ||
-        status.includes('declined') ||
-        status.includes('cancelled')
-    ) {
-        currentStep = -1;
-    }
-
     const progress = document.getElementById('detailProgress');
 
-    progress.querySelectorAll('.sp1').forEach((step, index) => {
+    if (!progress) return;
 
-        step.classList.remove('d', 'c');
+    const normalized = String(status || '')
+        .toLowerCase()
+        .replace(/[_-]/g, ' ')
+        .trim();
 
-        if (currentStep === -1) return;
+    const steps = [
+        'Submitted',
+        'Reviewing',
+        'Processing',
+        'Ready',
+        'Released'
+    ];
 
-        if (index < currentStep) {
-            step.classList.add('d');
-        } else if (index === currentStep) {
-            step.classList.add('c');
+    const statusMap = {
+        'pending': 0,
+        'submitted': 0,
+
+        'approved': 1,
+        'under review': 1,
+        'review': 1,
+        'reviewing': 1,
+
+        'processing': 2,
+        'on hold': 2,
+
+        'ready': 3,
+        'ready for pickup': 3,
+
+        'released': 4
+    };
+
+    const isRejected = [
+        'rejected',
+        'cancelled',
+        'canceled'
+    ].includes(normalized);
+
+    const stepIndex = statusMap[normalized] ?? 0;
+
+    progress.innerHTML = steps.map((label, index) => {
+
+        let cls = '';
+        let icon = index + 1;
+
+        if (isRejected) {
+
+            // Show the rejection at the reviewing stage
+            if (index === 1) {
+                cls = 'rj';
+                icon = '✕';
+            } else if (index === 0) {
+                cls = 'd';
+
+                icon = `
+                    <svg class="i" viewBox="0 0 24 24">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                `;
+            }
+
+        } else if (index < stepIndex) {
+
+            // Completed steps
+            cls = 'd';
+
+            icon = `
+                <svg class="i" viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+            `;
+
+        } else if (index === stepIndex) {
+
+            // Current step
+            cls = 'c';
+
         }
 
-    });
+        return `
+            <div class="sp1 ${cls}">
+                <b>${icon}</b>
+                <span>${escapeHTML(label)}</span>
+            </div>
+        `;
 
+    }).join('');
+
+
+    // STATUS BADGE
     const badge = document.getElementById('detailStatusBadge');
 
-    badge.textContent = status
-        ? status.replace(/\b\w/g, c => c.toUpperCase())
-        : 'Unknown';
+    if (badge) {
+        badge.textContent = normalized
+            .replace(/\b\w/g, char => char.toUpperCase());
 
-    // Optional: use your existing status badge styling
-    badge.className = 'pill';
-
-    if (status.includes('ready')) {
-        badge.classList.add('p4');
-    } else if (
-        status.includes('released') ||
-        status.includes('claimed')
-    ) {
-        badge.classList.add('p4');
-    } else if (
-        status.includes('rejected') ||
-        status.includes('declined')
-    ) {
-        badge.classList.add('p1');
-    } else {
-        badge.classList.add('p3');
+        badge.className = 'pill ' + (
+            normalized === 'submitted' ? 'p2' :
+            normalized === 'processing' ? 'p3' :
+            normalized === 'released' ? 'p4' :
+            normalized === 'ready' ? 'p1' :
+            normalized === 'rejected' ? 'pr' :
+            'p1'
+        );
     }
 }
+
+
 
 
 function renderPickupQR(request, status) {
@@ -2383,38 +2487,95 @@ function renderRequestActivity(activities) {
 }
 
 
-function renderEmailUpdates(updates) {
+/* ==========================================
+   REQUEST-SPECIFIC NOTIFICATIONS
+========================================== */
 
-    const container = document.getElementById('detailEmailUpdates');
+function renderRequestNotifications(notifications, requestId) {
+
+    const container = document.getElementById('detailNotifications');
+    const countElement = document.getElementById('detailNotificationCount');
+
+    if (!container) return;
 
     container.innerHTML = '';
 
-    if (!updates.length) {
-        container.innerHTML =
-            '<p class="mu">No email updates recorded.</p>';
+    // Keep only notifications belonging to this request.
+    const requestNotifications = (Array.isArray(notifications) ? notifications : [])
+        .filter(notification =>
+            notification.request_id != null &&
+            String(notification.request_id) === String(requestId)
+        )
+        .sort((a, b) => {
+            return new Date(b.created_at || 0) -
+                   new Date(a.created_at || 0);
+        });
+
+    // Update notification count.
+    if (countElement) {
+        countElement.textContent =
+            `${requestNotifications.length} ${
+                requestNotifications.length === 1 ? 'update' : 'updates'
+            }`;
+    }
+
+    // Empty state.
+    if (!requestNotifications.length) {
+        container.innerHTML = `
+            <p class="mu">No notifications recorded for this request.</p>
+        `;
         return;
     }
 
-    updates.forEach(update => {
+    requestNotifications.forEach(notification => {
 
         const row = document.createElement('div');
         row.className = 'em';
 
         const icon = document.createElement('span');
         icon.className = 'ic g';
-
         icon.innerHTML = '<svg class="i"><use href="#bell"/></svg>';
 
         const content = document.createElement('div');
+        content.style.flex = '1';
+        content.style.minWidth = '0';
 
         const title = document.createElement('b');
-        title.textContent = update.subject || update.message || 'Email update';
+        title.textContent = notification.title || 'Request update';
+
+        const message = document.createElement('p');
+        message.className = 'mu';
+        message.textContent = notification.message || '';
 
         const date = document.createElement('span');
-        date.textContent = update.sent_at || update.date || '';
+        date.textContent = notification.created_at
+            ? formatRequestDate(notification.created_at)
+            : '';
+
+        const status = document.createElement('span');
+        status.className = 'pill ' +
+            (Number(notification.is_read) === 1 ? 'p5' : 'p1');
+
+        status.textContent =
+            Number(notification.is_read) === 1 ? 'Read' : 'Unread';
 
         content.appendChild(title);
+
+        if (notification.message) {
+            content.appendChild(message);
+        }
+
         content.appendChild(date);
+
+        const details = document.createElement('div');
+        details.style.display = 'flex';
+        details.style.alignItems = 'center';
+        details.style.gap = '8px';
+        details.style.flexWrap = 'wrap';
+        details.style.marginTop = '6px';
+
+        details.appendChild(status);
+        content.appendChild(details);
 
         row.appendChild(icon);
         row.appendChild(content);
@@ -2422,6 +2583,7 @@ function renderEmailUpdates(updates) {
         container.appendChild(row);
     });
 }
+
 
 document.addEventListener('click', function(e) {
 
@@ -3784,3 +3946,439 @@ function escapeNotificationHTML(value) {
         return entities[character];
     });
 }
+
+
+/* ================= FORGOT PASSWORD ================= */
+
+(() => {
+try {
+    const F = document.getElementById('forgot');
+    const L = document.getElementById('login');
+
+    if (!F || !L) return;
+
+    const q = s => F.querySelector(s);
+
+    const card = q('#fp-card');
+    const s1 = q('#fp-step-1');
+    const s2 = q('#fp-step-2');
+    const s3 = q('#fp-step-3');
+
+    const d1 = q('#fp-d1');
+    const d2 = q('#fp-d2');
+    const d3 = q('#fp-d3');
+
+    const emIn = q('#fp-email');
+    const cdIn = q('#fp-code');
+    const p1In = q('#fp-pass1');
+    const p2In = q('#fp-pass2');
+
+    const sendBtn = q('#fp-send-btn');
+    const sendLbl = q('#fp-send-label');
+
+    const rstBtn = q('#fp-reset-btn');
+    const rstLbl = q('#fp-reset-label');
+
+    let targetEmail = '';
+    let cooldown = 0;
+    let timerId = null;
+
+    /* ================= API HELPER ================= */
+
+    const API = async (url, data) => {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json().catch(() => ({
+            success: false,
+            message: 'Invalid server response.'
+        }));
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || 'Something went wrong. Please try again.'
+            );
+        }
+
+        return result;
+    };
+
+    /* ================= STEP CONTROL ================= */
+
+    const setStep = n => {
+        s1.hidden = n !== 1;
+        s2.hidden = n !== 2;
+        s3.hidden = n !== 3;
+
+        d1.className = 'fp-dot' + (n === 1 ? ' on' : ' done');
+        d2.className = 'fp-dot' + (
+            n === 2 ? ' on' : n > 2 ? ' done' : ''
+        );
+        d3.className = 'fp-dot' + (n === 3 ? ' on' : '');
+
+        F.querySelectorAll('.invalid').forEach(x => {
+            x.classList.remove('invalid');
+        });
+    };
+
+    /* ================= COOLDOWN ================= */
+
+    const startCooldown = () => {
+        clearInterval(timerId);
+
+        cooldown = 30;
+
+        const rb = q('#fp-resend');
+        const tt = q('#fp-timer-txt');
+
+        rb.disabled = true;
+        rb.style.opacity = '.5';
+
+        tt.textContent = 'Resend available in ' + cooldown + 's';
+
+        timerId = setInterval(() => {
+            cooldown--;
+
+            if (cooldown <= 0) {
+                clearInterval(timerId);
+
+                rb.disabled = false;
+                rb.style.opacity = '';
+
+                tt.textContent = 'Didn’t receive a code?';
+            } else {
+                tt.textContent = 'Resend available in ' + cooldown + 's';
+            }
+        }, 1000);
+    };
+
+    /* ================= RESET UI ================= */
+
+    const resetForgot = () => {
+        clearInterval(timerId);
+
+        targetEmail = '';
+        cooldown = 0;
+
+        emIn.value = '';
+        cdIn.value = '';
+        p1In.value = '';
+        p2In.value = '';
+
+        p1In.type = 'password';
+        p2In.type = 'password';
+
+        q('#fp-eye1').classList.remove('on');
+        q('#fp-eye2').classList.remove('on');
+
+        sendBtn.classList.remove('loading', 'done');
+        sendLbl.textContent = 'Send reset code';
+
+        rstBtn.classList.remove('loading', 'done');
+        rstLbl.textContent = 'Reset password';
+
+        q('#fp-email-msg').textContent = '';
+        q('#fp-code-msg').textContent = '';
+
+        setStep(1);
+    };
+
+    const backToLogin = prefill => {
+        resetForgot();
+
+        if (window.RTA) window.RTA.set('student');
+
+        go('login');
+
+        if (prefill) {
+            const le = L.querySelector('#lg-email');
+            const lp = L.querySelector('#lg-pass');
+
+            if (le) le.value = prefill;
+            if (lp) lp.focus();
+        }
+    };
+
+    /* ================= LOGIN NAVIGATION ================= */
+
+    const lgBack = L.querySelector('#lg-back');
+
+    if (lgBack) {
+        lgBack.addEventListener('click', () => {
+            if (window.RTA) window.RTA.clear();
+            go('choose');
+        });
+    }
+
+    const forgotTrigger = L.querySelector('#lg-forgot');
+
+    if (forgotTrigger) {
+        forgotTrigger.addEventListener('click', () => {
+            resetForgot();
+
+            const cur = (L.querySelector('#lg-email')?.value || '').trim();
+
+            if (cur && isEmail(cur)) {
+                emIn.value = cur;
+            }
+
+            go('forgot');
+
+            setTimeout(() => emIn.focus(), 60);
+        });
+    }
+
+    /* ================= NAVIGATION BUTTONS ================= */
+
+    q('#fp-back').addEventListener('click', () => backToLogin());
+    q('#fp-login-link').addEventListener('click', () => backToLogin());
+
+    q('#fp-change-email').addEventListener('click', () => {
+        clearInterval(timerId);
+        setStep(1);
+        emIn.focus();
+    });
+
+    q('#fp-done-btn').addEventListener('click', () => {
+        backToLogin(targetEmail);
+    });
+
+    /* ================= PASSWORD VISIBILITY ================= */
+
+    [['#fp-eye1', p1In], ['#fp-eye2', p2In]].forEach(([sel, inp]) => {
+        q(sel).addEventListener('click', e => {
+            const show = inp.type === 'password';
+
+            inp.type = show ? 'text' : 'password';
+
+            e.currentTarget.classList.toggle('on', show);
+
+            e.currentTarget.setAttribute(
+                'aria-label',
+                show ? 'Hide password' : 'Show password'
+            );
+        });
+    });
+
+    /* ================= CAPS LOCK ================= */
+
+    p1In.addEventListener('keyup', e => {
+        q('#fp-caps').classList.toggle(
+            'show',
+            !!(e.getModifierState && e.getModifierState('CapsLock'))
+        );
+    });
+
+    p1In.addEventListener('blur', () => {
+        q('#fp-caps').classList.remove('show');
+    });
+
+    /* ================= VALIDATION ================= */
+
+    const shake = () => {
+        card.classList.remove('lg-shake');
+        void card.offsetWidth;
+        card.classList.add('lg-shake');
+    };
+
+    function isEmail(v) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    }
+
+    emIn.addEventListener('input', () => {
+        if (isEmail(emIn.value.trim())) {
+            q('#fp-f-email').classList.remove('invalid');
+            q('#fp-email-msg').textContent = '';
+        }
+    });
+
+    cdIn.addEventListener('input', () => {
+        cdIn.value = cdIn.value.replace(/\D/g, '').slice(0, 6);
+
+        if (cdIn.value.length === 6) {
+            q('#fp-f-code').classList.remove('invalid');
+        }
+    });
+
+    p1In.addEventListener('input', () => {
+        if (p1In.value.length >= 6) {
+            q('#fp-f-pass1').classList.remove('invalid');
+        }
+    });
+
+    p2In.addEventListener('input', () => {
+        if (p2In.value === p1In.value && p2In.value.length >= 6) {
+            q('#fp-f-pass2').classList.remove('invalid');
+        }
+    });
+
+    /* ================= SEND RESET CODE ================= */
+
+    const sendResetCode = async () => {
+        const email = targetEmail;
+
+        sendBtn.classList.add('loading');
+        sendLbl.textContent = 'Sending code…';
+
+        try {
+            await API('/auth/forgot-password', {
+                email: email
+            });
+
+            q('#fp-target-email').textContent = email;
+
+            cdIn.value = '';
+            q('#fp-code-msg').textContent = '';
+
+            setStep(2);
+            startCooldown();
+
+            toast('If your account is eligible, a verification code has been sent.');
+
+            cdIn.focus();
+
+        } catch (err) {
+            q('#fp-email-msg').textContent = err.message;
+            q('#fp-f-email').classList.add('invalid');
+
+            setStep(1);
+            shake();
+
+        } finally {
+            sendBtn.classList.remove('loading');
+            sendLbl.textContent = 'Send reset code';
+        }
+    };
+
+    q('#fp-form-1').addEventListener('submit', async e => {
+        e.preventDefault();
+
+        const email = emIn.value.trim();
+
+        if (!isEmail(email)) {
+            q('#fp-email-msg').textContent =
+                'Enter a valid student email address.';
+
+            q('#fp-f-email').classList.add('invalid');
+
+            shake();
+            emIn.focus();
+
+            return;
+        }
+
+        q('#fp-f-email').classList.remove('invalid');
+        q('#fp-email-msg').textContent = '';
+
+        targetEmail = email;
+
+        await sendResetCode();
+    });
+
+    /* ================= RESEND RESET CODE ================= */
+
+    q('#fp-resend').addEventListener('click', async () => {
+        if (cooldown > 0) return;
+
+        const rb = q('#fp-resend');
+
+        rb.disabled = true;
+
+        try {
+            await API('/auth/forgot-password', {
+                email: targetEmail
+            });
+
+            cdIn.value = '';
+
+            startCooldown();
+
+            toast('If your account is eligible, a new code has been sent.');
+
+        } catch (err) {
+            toast(err.message);
+
+            rb.disabled = false;
+            rb.style.opacity = '';
+        }
+    });
+
+    /* ================= RESET PASSWORD ================= */
+
+    q('#fp-form-2').addEventListener('submit', async e => {
+        e.preventDefault();
+
+        const code = cdIn.value.trim();
+        const password = p1In.value;
+        const confirmPassword = p2In.value;
+
+        const codeOk = /^\d{6}$/.test(code);
+        const p1Ok = password.length >= 6;
+        const p2Ok = p1Ok && confirmPassword === password;
+
+        q('#fp-code-msg').textContent = !codeOk
+            ? 'Enter the 6-digit verification code.'
+            : '';
+
+        q('#fp-f-code').classList.toggle('invalid', !codeOk);
+        q('#fp-f-pass1').classList.toggle('invalid', !p1Ok);
+        q('#fp-f-pass2').classList.toggle('invalid', !p2Ok);
+
+        if (!codeOk || !p1Ok || !p2Ok) {
+            shake();
+
+            (!codeOk ? cdIn : !p1Ok ? p1In : p2In).focus();
+
+            return;
+        }
+
+        rstBtn.classList.add('loading');
+        rstLbl.textContent = 'Updating…';
+
+        try {
+            await API('/auth/reset-password', {
+                email: targetEmail,
+                code: code,
+                new_password: password
+            });
+
+            clearInterval(timerId);
+
+            cdIn.value = '';
+            p1In.value = '';
+            p2In.value = '';
+
+            setStep(3);
+
+            toast('Your password has been updated successfully.');
+
+        } catch (err) {
+            q('#fp-code-msg').textContent = err.message;
+
+            if (
+                /code|expired|verification|attempt/i.test(err.message)
+            ) {
+                q('#fp-f-code').classList.add('invalid');
+                cdIn.focus();
+            } else {
+                toast(err.message);
+            }
+
+            shake();
+
+        } finally {
+            rstBtn.classList.remove('loading');
+            rstLbl.textContent = 'Reset password';
+        }
+    });
+
+} catch (err) {
+    console.warn('Forgot password error:', err);
+}
+})();

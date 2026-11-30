@@ -63,8 +63,74 @@ def cleanup(cursor):
 # Small fixes applied on every start so databases that were already set up
 # keep working with newer code. Each one is safe to run repeatedly.
 MIGRATIONS = [
+    # The code never fills this in; strict databases (TiDB) need it optional.
     "ALTER TABLE request_details MODIFY pickup_date DATE NULL DEFAULT NULL",
+    # The QR code insert only supplies request_id.
+    "ALTER TABLE qr_tokens MODIFY token_hash CHAR(64) NULL DEFAULT NULL",
+    "ALTER TABLE qr_tokens MODIFY expires_at DATETIME NULL DEFAULT NULL",
+    # Forgot-password feature.
+    """CREATE TABLE IF NOT EXISTS password_reset_codes (
+        reset_id INT(11) NOT NULL AUTO_INCREMENT,
+        user_id INT(11) NOT NULL,
+        code_hash VARCHAR(255) NOT NULL,
+        expires_at DATETIME NOT NULL,
+        attempts TINYINT(3) UNSIGNED NOT NULL DEFAULT 0,
+        used_at DATETIME DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (reset_id),
+        KEY idx_reset_user (user_id),
+        KEY idx_reset_expiry (expires_at),
+        CONSTRAINT fk_reset_user FOREIGN KEY (user_id)
+            REFERENCES users (user_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci""",
 ]
+
+# Updated document requirements (replaces the original 14 rows once).
+NEW_REQUIREMENTS = [
+    (1, "Valid school ID or government-issued ID", 1),
+    (1, "Cleared accountabilities", 1),
+    (1, "Request letter (for alumni, if applicable)", 0),
+    (1, "Proof of graduation or completion (if applicable)", 0),
+    (2, "Valid school ID or government-issued ID", 1),
+    (2, "Currently enrolled status", 1),
+    (2, "Proof of enrollment or registration form (if applicable)", 0),
+    (3, "Valid school ID or government-issued ID", 1),
+    (3, "Term or semester to be covered", 1),
+    (3, "Cleared accountabilities", 1),
+    (4, "Valid school ID or government-issued ID", 1),
+    (4, "Clearance from the Student Affairs Office", 1),
+    (4, "Cleared accountabilities", 1),
+    (5, "Valid school ID or government-issued ID", 1),
+    (5, "Cleared accountabilities", 1),
+    (5, "Request letter", 1),
+    (5, "Proof of graduation (if applicable)", 0),
+    (6, "Valid school ID or government-issued ID", 1),
+    (6, "Request letter or authorization from receiving school (if applicable)", 0),
+    (6, "Receiving school details (if applicable)", 0),
+    (6, "Authorization letter if claimed by a representative", 0),
+]
+
+
+def sync_requirements(cursor, connection):
+    """Replace the original requirement rows with the updated list, once."""
+    try:
+        cursor.execute(
+            "SELECT COUNT(*) FROM document_requirements "
+            "WHERE requirement_text = 'Valid school ID or government-issued ID'"
+        )
+        if cursor.fetchone()[0] > 0:
+            return  # already updated
+        cursor.execute("DELETE FROM document_requirements")
+        cursor.executemany(
+            "INSERT INTO document_requirements "
+            "(document_id, requirement_text, is_required) VALUES (%s, %s, %s)",
+            NEW_REQUIREMENTS,
+        )
+        connection.commit()
+        print("Document requirements updated.")
+    except Exception as error:
+        connection.rollback()
+        print(f"Requirements update skipped: {error}")
 
 
 def run_migrations(cursor, connection):
@@ -74,6 +140,7 @@ def run_migrations(cursor, connection):
             connection.commit()
         except Exception as error:
             print(f"Migration skipped: {error}")
+    sync_requirements(cursor, connection)
 
 
 def main():

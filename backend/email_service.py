@@ -89,7 +89,7 @@ REGITRACK
         email["To"] = recipient
         email.set_content(message_body)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
             smtp.login(sender, password)
             smtp.send_message(email)
 
@@ -138,7 +138,7 @@ Registrar's Office
 REGITRACK
 """)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
             smtp.login(sender, password)
             smtp.send_message(email)
 
@@ -147,6 +147,59 @@ REGITRACK
 
     except Exception as e:
         print("Welcome email error:", e)
+        return False
+
+
+def send_staff_welcome_email(recipient, full_name, role_name, temporary_password):
+    try:
+        sender = os.getenv("MAIL_USERNAME")
+        password = os.getenv("MAIL_PASSWORD")
+
+        if not sender or not password:
+            print("Email configuration is missing.")
+            return False
+
+        if not recipient or not re.match(
+            r"^[^@\s]+@[^@\s]+\.[^@\s]+$", recipient
+        ):
+            print("Invalid email address.")
+            return False
+
+        email = EmailMessage()
+        email["Subject"] = "Welcome to REGITRACK - Your Account Has Been Created"
+        email["From"] = sender
+        email["To"] = recipient
+
+        email.set_content(f"""
+Hello {full_name},
+
+Welcome to REGITRACK!
+
+Your account has been successfully created by the system administrator.
+
+Account Details:
+Name: {full_name}
+Email: {recipient}
+Role: {role_name}
+Temporary Password: {temporary_password}
+
+You may now log in to REGITRACK using your email address and temporary password.
+
+For security, please change your password after logging in.
+
+Regards,
+REGITRACK Administration
+""")
+
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+            smtp.login(sender, password)
+            smtp.send_message(email)
+
+        print(f"Staff welcome email sent to {recipient}")
+        return True
+
+    except Exception as e:
+        print("Staff welcome email error:", e)
         return False
 
 
@@ -192,7 +245,7 @@ Thank you,
 REGITRACK Administration
 """)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
             smtp.login(sender, password)
             smtp.send_message(email)
 
@@ -229,7 +282,7 @@ def send_test_email(receiver, subject, message):
         email["To"] = receiver
         email.set_content(message)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
             smtp.login(sender, password)
             smtp.send_message(email)
 
@@ -239,3 +292,114 @@ def send_test_email(receiver, subject, message):
     except Exception as e:
         print("Test email sending error:", e)
         return False, "Failed to send test email. Please check your SMTP configuration."
+
+
+
+def send_password_reset_code(
+    recipient,
+    student_name,
+    verification_code,
+    expires_minutes=10
+):
+    try:
+        sender = os.getenv("MAIL_USERNAME")
+        password = os.getenv("MAIL_PASSWORD")
+
+        if not sender or not password:
+            print("Email configuration is missing.")
+            return False
+
+        if not recipient or not re.match(
+            r"^[^@\s]+@[^@\s]+\.[^@\s]+$", recipient
+        ):
+            print("Invalid student email address.")
+            return False
+
+        if not verification_code:
+            print("Verification code is missing.")
+            return False
+
+        email = EmailMessage()
+        email["Subject"] = "REGITRACK - Password Reset Verification Code"
+        email["From"] = sender
+        email["To"] = recipient
+
+        email.set_content(f"""
+Hello {student_name},
+
+We received a request to reset your REGITRACK student account password.
+
+Your 6-digit verification code is:
+
+{verification_code}
+
+This code will expire in {expires_minutes} minutes.
+
+Enter this code on the REGITRACK Forgot Password page to verify
+your identity and create a new password.
+
+IMPORTANT:
+- Do not share this verification code with anyone.
+- If you did not request a password reset, you can safely ignore this email.
+- You can request another code if your current code expires.
+
+Thank you,
+
+Registrar's Office
+REGITRACK
+""")
+
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+            smtp.login(sender, password)
+            smtp.send_message(email)
+
+        print(f"Password reset code sent to {recipient}")
+        return True
+
+    except Exception as e:
+        print("Password reset email error:", e)
+        return False
+
+
+
+def send_password_changed_email(recipient, student_name):
+    try:
+        sender = os.getenv("MAIL_USERNAME")
+        password = os.getenv("MAIL_PASSWORD")
+
+        if not sender or not password:
+            print("Email configuration is missing.")
+            return False
+
+        email = EmailMessage()
+        email["Subject"] = "REGITRACK - Password Successfully Changed"
+        email["From"] = sender
+        email["To"] = recipient
+
+        email.set_content(f"""
+Hello {student_name},
+
+Your REGITRACK student account password has been successfully changed.
+
+If you made this change, no further action is needed.
+
+If you did not change your password, please contact the Registrar's Office immediately.
+
+For your security, never share your password or verification codes with anyone.
+
+Thank you,
+
+Registrar's Office
+REGITRACK
+""")
+
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+            smtp.login(sender, password)
+            smtp.send_message(email)
+
+        print(f"Password change confirmation sent to {recipient}")
+        return True
+
+    except Exception as e:
+        print("Password change email error:", e)
+        return False

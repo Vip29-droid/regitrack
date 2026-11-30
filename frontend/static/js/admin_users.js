@@ -154,7 +154,6 @@ function renderUsers(){
 function setRole(id,r){const x=USERS.find(u=>u.id===id);if(x.role!=='Admin'||r==='Admin'){}else if(lastAdmin(x)||x.email===ME){toast('At least one active Admin (and your own account) must stay an Admin');renderUsers();return}x.role=r;saveU();logAudit('Role changed',x.email+' → '+r);renderUsers();toast(x.name+' is now '+r)}
 function toggleUser(id){const x=USERS.find(u=>u.id===id);if(x.status==='Active'&&(x.email===ME||lastAdmin(x))){toast('You cannot deactivate the last active Admin or your own account');return}x.status=x.status==='Active'?'Inactive':'Active';saveU();logAudit(x.status==='Active'?'Account activated':'Account deactivated',x.email);renderUsers();toast(x.name+' is now '+x.status)}
 function delUser(id){const x=USERS.find(u=>u.id===id);if(x.email===ME||lastAdmin(x)){toast('You cannot remove the last active Admin or your own account');return}USERS=USERS.filter(u=>u.id!==id);saveU();logAudit('User removed',x.email);renderUsers();toast('Removed '+x.name)}
-//function openAddUser(){document.getElementById('modalContent').innerHTML='<div class="sec"><h2>Add User</h2><button class="ib" style="width:36px;height:36px" onclick="closeModal()">✕</button></div><p class="mu" style="margin-bottom:16px">Create an account and assign its role.</p><div style="display:grid;gap:12px"><div><label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px">Full Name</label><input id="nuName" class="dinp" style="width:100%" placeholder="e.g., Ana Dela Cruz"></div><div><label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px">Email</label><input id="nuEmail" class="dinp" style="width:100%" placeholder="name@dnsc.edu.ph"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px">Role</label><select id="nuRole" class="dinp" style="width:100%">'+ROLES.map(r=>'<option>'+r+'</option>').join('')+'</select></div><div><label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px">Temporary Password</label><input id="nuPass" class="dinp" style="width:100%" value="Welcome@123"></div></div><div style="display:flex;gap:10px;margin-top:8px"><button class="btn ol w" onclick="closeModal()">Cancel</button><button class="btn w" onclick="saveUser()">Create User</button></div></div>';document.getElementById('modalBg').classList.add('on')}
 function saveUser(){const name=nuName.value.trim(),email=nuEmail.value.trim().toLowerCase(),pass=nuPass.value.trim();if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Enter a name and a valid email');return}if(pass.length<6){toast('Password must be at least 6 characters');return}if(USERS.some(x=>x.email===email)){toast('That email already has an account');return}USERS.unshift({id:'U-'+String(Date.now()).slice(-5),name,email,role:nuRole.value,status:'Active',pass});saveU();logAudit('User created',email+' as '+nuRole.value);closeModal();renderUsers();toast('Created '+name+' as '+nuRole.value)}
 function logAudit(action,detail){try{const a=JSON.parse(localStorage.getItem('regitrack_audit')||'[]');a.unshift({t:Date.now(),by:'admin@regitrack.edu.ph',action,detail});localStorage.setItem('regitrack_audit',JSON.stringify(a.slice(0,300)))}catch(e){}}
 const PERM_ROWS=['Submit document requests','Track status & QR pass','Process & approve requests','Scan QR & log claims','Manage document services','View analytics & reports','Export reports & CSV','Manage users & roles'],PERM_DEF=[[1,0,0],[1,0,0],[0,1,0],[0,1,0],[0,1,0],[0,0,1],[0,0,1],[0,0,1]];
@@ -344,9 +343,9 @@ function openAddUser() {
                     required
                 >
                     <option value="">Select role</option>
-                    ${DB_ROLES.map(role => `
-                        <option value="${escapeHTML(role.role_name)}">
-                            ${escapeHTML(role.role_name)}
+                    ${["Admin", "Registrar Staff"].map(role => `
+                        <option value="${role}">
+                            ${role}
                         </option>
                     `).join('')}
                 </select>
@@ -386,9 +385,9 @@ function openAddUser() {
 }
 
 
-// ==========================================
-// CREATE USER - SAVE TO DATABASE
-// ==========================================
+/* ==========================================
+   CREATE USER - SAVE TO DATABASE
+========================================== */
 
 async function createDatabaseUser(event) {
     event.preventDefault();
@@ -425,7 +424,13 @@ async function createDatabaseUser(event) {
 
         await loadUserManagementData();
 
-        alert('User created successfully.');
+        if (result.user && result.user.email_sent) {
+            alert('User created successfully! Welcome email sent.');
+        } else {
+            alert(
+                'User created successfully, but the welcome email could not be sent.'
+            );
+        }
 
     } catch (error) {
         console.error('Create user error:', error);
@@ -436,7 +441,6 @@ async function createDatabaseUser(event) {
         submitButton.textContent = 'Create User';
     }
 }
-
 
 
 

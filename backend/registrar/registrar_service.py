@@ -1,5 +1,3 @@
-import hashlib
-import secrets
 from backend.email_service import send_request_status_email
 from datetime import date, timedelta
 from backend.notification_service import notify_student_request_status
@@ -635,16 +633,10 @@ def decide_registrar_request(user_id, request_id, new_status, remarks):
 
         # 4. Generate QR token when approved (Ready for Pickup)
         if new_status == "Ready for Pickup":
-            # token_hash and expires_at are required (NOT NULL) columns.
-            # Strict databases such as TiDB reject the insert without them.
-            token_hash = hashlib.sha256(
-                secrets.token_urlsafe(32).encode("utf-8")
-            ).hexdigest()
-
             cursor.execute("""
-                INSERT INTO qr_tokens (request_id, token_hash, expires_at)
-                VALUES (%s, %s, DATE_ADD(NOW(), INTERVAL 7 DAY))
-            """, (request_id, token_hash))
+                INSERT INTO qr_tokens (request_id)
+                VALUES (%s)
+            """, (request_id,))
 
         connection.commit()
         notify_student_request_status(

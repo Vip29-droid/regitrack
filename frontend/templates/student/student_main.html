@@ -49,6 +49,10 @@
     preserveAspectRatio="xMidYMid meet"
   />
 </symbol>
+<symbol id="copy" viewBox="0 0 24 24">
+    <rect x="8" y="8" width="13" height="13" rx="2"></rect>
+    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path>
+</symbol>
 </defs></svg>
 <section class="scr lgx" id="choose" data-r="auth" aria-labelledby="lg-pick-title" hidden>
 <div class="lg-bg"><div class="lg-photo"></div></div>
@@ -97,6 +101,12 @@
 <div class="lg-tint"></div>
 <main class="lg-stage">
   <div class="lg-card" id="lg-card">
+    <div class="lg-top">
+      <button type="button" class="lg-back" id="lg-back" aria-label="Back to account selection">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+        <span>Back</span>
+      </button>
+    </div>
     <div class="lg-brand">
       <div class="lg-mark" aria-hidden="true"><svg width="36" height="36"><use href="#rt-logo"/></svg></div>
       <span class="lg-word">Regitrack</span>
@@ -150,6 +160,126 @@
   <p class="lg-legal">Registrar Office · Online</p>
 </main>
 </section>
+
+
+<section class="scr lgx" id="forgot" data-r="auth" aria-labelledby="fp-title" hidden>
+<div class="lg-bg"><div class="lg-photo"></div></div>
+<div class="lg-tint"></div>
+<main class="lg-stage">
+  <div class="lg-card fp-card" id="fp-card">
+    <div class="lg-top">
+      <button type="button" class="lg-back" id="fp-back" aria-label="Back to login">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+        <span>Back to Log in</span>
+      </button>
+    </div>
+    <div class="lg-brand">
+      <div class="lg-mark" aria-hidden="true"><svg width="36" height="36"><use href="#rt-logo"/></svg></div>
+      <span class="lg-word">Regitrack</span>
+    </div>
+    <div class="fp-steps" aria-hidden="true">
+      <span class="fp-dot on" id="fp-d1"></span>
+      <span class="fp-dot" id="fp-d2"></span>
+      <span class="fp-dot" id="fp-d3"></span>
+    </div>
+
+    <!-- Step 1: Enter Student Email -->
+    <div id="fp-step-1">
+      <h1 id="fp-title">Forgot password?</h1>
+      <p class="lg-sub">Enter your student email address and we’ll send you a 6-digit verification code.</p>
+      <form id="fp-form-1" novalidate>
+        <div class="lg-field" id="fp-f-email">
+          <label for="fp-email">Student Email</label>
+          <div class="lg-input">
+            <svg class="lg-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+            <input id="fp-email" type="email" placeholder="student@email.com" autocomplete="email" required>
+          </div>
+          <div class="lg-msg" id="fp-email-msg">Enter a valid student email address.</div>
+        </div>
+        <button class="lg-btn" id="fp-send-btn" type="submit">
+          <span id="fp-send-label">Send reset code</span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <svg class="spin" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+          <svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      </form>
+      <p class="lg-foot">Remembered your password? <button type="button" class="lg-link" id="fp-login-link">Log in</button></p>
+    </div>
+
+    <!-- Step 2: Verify Code & Set New Password -->
+    <div id="fp-step-2" hidden>
+      <h1>Reset password</h1>
+      <p class="lg-sub">Enter the 6-digit code and choose a new password.</p>
+      <div class="fp-target">
+        <span>Sent to <b id="fp-target-email">student@email.com</b></span>
+        <button type="button" class="lg-link" id="fp-change-email">Change</button>
+      </div>
+
+      <form id="fp-form-2" novalidate>
+        <div class="lg-field" id="fp-f-code">
+          <label for="fp-code">6-Digit Verification Code</label>
+          <div class="lg-input">
+            <svg class="lg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <input class="fp-otp" id="fp-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" required>
+          </div>
+          <div class="lg-msg" id="fp-code-msg">Enter the 6-digit verification code.</div>
+        </div>
+        <div class="lg-field" id="fp-f-pass1">
+          <label for="fp-pass1">New Password</label>
+          <div class="lg-input">
+            <svg class="lg-ico" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <input id="fp-pass1" type="password" placeholder="At least 6 characters" autocomplete="new-password" required>
+            <button class="lg-eye" type="button" id="fp-eye1" aria-label="Show password">
+              <svg class="on-ico" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.6C3.9 9.4 2 12 2 12s3.5 7 10 7c1.6 0 3-.4 4.3-1"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>
+            </button>
+          </div>
+          <div class="lg-caps" id="fp-caps">Caps Lock is on.</div>
+          <div class="lg-msg">Password must be at least 6 characters.</div>
+        </div>
+        <div class="lg-field" id="fp-f-pass2">
+          <label for="fp-pass2">Confirm New Password</label>
+          <div class="lg-input">
+            <svg class="lg-ico" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <input id="fp-pass2" type="password" placeholder="Re-enter new password" autocomplete="new-password" required>
+            <button class="lg-eye" type="button" id="fp-eye2" aria-label="Show password">
+              <svg class="on-ico" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.6C3.9 9.4 2 12 2 12s3.5 7 10 7c1.6 0 3-.4 4.3-1"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>
+            </button>
+          </div>
+          <div class="lg-msg">Passwords do not match.</div>
+        </div>
+        <div class="fp-res-row">
+          <span id="fp-timer-txt">Didn’t receive a code?</span>
+          <button type="button" class="lg-link" id="fp-resend">Resend code</button>
+        </div>
+        <button class="lg-btn" id="fp-reset-btn" type="submit">
+          <span id="fp-reset-label">Reset password</span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <svg class="spin" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+          <svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      </form>
+    </div>
+
+    <!-- Step 3: Success -->
+    <div id="fp-step-3" hidden style="text-align:center">
+      <div class="fp-ok-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h1>Password updated!</h1>
+      <p class="lg-sub" style="margin-bottom:18px">Your student password has been reset. You can now log in using your new password.</p>
+      <button class="lg-btn" id="fp-done-btn" type="button">
+        <span>Back to Log in</span>
+        <svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+  <p class="lg-legal">Registrar Office · Online</p>
+</main>
+</section>
+
+
 
 <section class="scr auth" id="signup" data-r="auth" style="max-width:none;padding:0" hidden>
 
@@ -900,30 +1030,14 @@
 
     <div class="dash">
 
-        <!-- PROGRESS TRACKER -->
-        <div class="card c12">
-            <div class="stp" id="detailProgress">
-                <div class="sp1" data-step="submitted">
-                    <b>1</b>Submitted
+            <!-- REQUEST PROGRESS -->
+            <div class="card c12" id="progressCard">
+                <div class="sec">
+                    <h2>Request Progress</h2>
                 </div>
 
-                <div class="sp1" data-step="review">
-                    <b>2</b>Reviewing
-                </div>
-
-                <div class="sp1" data-step="processing">
-                    <b>3</b>Processing
-                </div>
-
-                <div class="sp1" data-step="ready">
-                    <b>4</b>Ready
-                </div>
-
-                <div class="sp1" data-step="released">
-                    <b>5</b>Released
-                </div>
+                <div class="stp" id="detailProgress"></div>
             </div>
-        </div>
 
           <!-- QR PICKUP PASS: HIDDEN UNTIL READY -->
           <div class="card c4" id="qrPickupCard" hidden>
@@ -967,73 +1081,128 @@
 
           </div>
 
-          <!-- REQUEST DETAILS -->
-          <div class="card c4" id="requestDetailsCard">
-              <h2 style="margin-bottom:6px">Request Details</h2>
+            <!-- REQUEST & PROCESSING DETAILS -->
+            <div class="card c4" id="requestDetailsCard">
 
-              <div class="kv">
-                  <span>Purpose</span>
-                  <b id="detailPurpose">--</b>
-              </div>
+                <div class="sec">
+                    <h2>Request Information</h2>
+                </div>
 
-              <div class="kv">
-                  <span>Number of Copies</span>
-                  <b id="detailCopies">--</b>
-              </div>
+                <!-- DOCUMENT INFORMATION -->
+                <div class="alt" style="padding:14px;margin-bottom:16px">
 
-              <div class="kv">
-                <span>Unit Fee</span>
-                <b id="detailUnitFee">--</b>
-            </div>
+                    <p class="mu" id="detailDocumentCode"
+                    style="font-size:12px;margin-top:4px">
+                        --
+                    </p>
 
-              <div class="kv">
-                  <span>Fee</span>
-                  <b id="detailFee">--</b>
-              </div>
+                </div>
 
-              <div class="kv">
-                <span>Date Requested</span>
-                <b id="detailSubmittedDate">--</b>
-            </div>
+                <!-- REQUEST INFORMATION -->
+                <h3 style="font-size:14px;margin-bottom:8px">
+                    Request Details
+                </h3>
 
-            <div class="kv">
-                <span>Processing Time</span>
-                <b id="detailProcessingDays">--</b>
-            </div>
+                <div class="kv">
+                    <span>Purpose</span>
+                    <b id="detailPurpose">--</b>
+                </div>
 
-              <div class="kv">
-                  <span>Pickup Date</span>
-                  <b id="detailPickupDate">Not yet scheduled</b>
-              </div>
+                <div class="kv">
+                    <span>Number of Copies</span>
+                    <b id="detailCopies">--</b>
+                </div>
 
-              <div class="alt kv" style="margin-top:14px">
-                    <span class="mu">Reference Number</span>
+                <div class="kv">
+                    <span>Unit Fee</span>
+                    <b id="detailUnitFee">--</b>
+                </div>
+
+                <div class="kv">
+                    <span>Total Fee</span>
+                    <b id="detailFee">--</b>
+                </div>
+
+                <hr style="margin:16px 0;border:0;border-top:1px solid var(--border)">
+
+                <!-- PROCESSING INFORMATION -->
+                <h3 style="font-size:14px;margin-bottom:8px">
+                    Processing Information
+                </h3>
+
+                <div class="kv">
+                    <span>Date Submitted</span>
+                    <b id="detailSubmittedDate">--</b>
+                </div>
+
+                <div class="kv">
+                    <span>Processing Time</span>
+                    <b id="detailProcessingDays">--</b>
+                </div>
+
+
+                <div class="kv">
+                    <span>Ready for Pickup</span>
+                    <b id="detailPickupDate">Not yet available</b>
+                </div>
+
+                <div class="kv" id="detailReleasedRow" hidden>
+                    <span>Date Released</span>
+                    <b id="detailReleasedDate">--</b>
+                </div>
+
+
+                <div class="kv" id="detailRejectionRow" hidden>
+                    <span>Reason for Rejection</span>
+                    <b id="detailRejectionReason">--</b>
+                </div>
+
+                <hr style="margin:16px 0;border:0;border-top:1px solid var(--border)">
+
+                <!-- REFERENCE NUMBER -->
+                <div>
+                    <span class="mu" style="font-size:12px">
+                        REFERENCE NUMBER
+                    </span>
 
                     <div style="display:flex;align-items:center;
-                                justify-content:space-between;gap:8px">
+                                justify-content:space-between;gap:8px;
+                                margin-top:8px">
 
-                        <b id="detailReferenceNumber">--</b>
+                        <b id="detailReferenceNumber" style="overflow-wrap:anywhere">
+                            --
+                        </b>
 
-                        <button class="ib"
-                                type="button"
-                                id="copyReference"
-                                title="Copy reference number">
+                        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
 
-                            <svg class="i" viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <rect x="8" y="8" width="13" height="13" rx="2"/>
-                                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3"/>
-                                <use href="#copy"/>
-                            </svg>
+                            <span id="detailCopyMessage"
+                                class="mu"
+                                style="font-size:11px;color:var(--green)"
+                                hidden>
+                                Copied!
+                            </span>
 
-                        </button>
+                            <button class="ib"
+                                    type="button"
+                                    id="copyReference"
+                                    title="Copy reference number"
+                                    aria-label="Copy reference number">
+
+                                <svg class="i" aria-hidden="true">
+                                    <use href="#copy"></use>
+                                </svg>
+
+                            </button>
+
+                        </div>
                     </div>
+
+                    <p class="mu" style="font-size:12px;margin-top:8px">
+                        Keep your reference number for tracking and verification.
+                    </p>
                 </div>
-          </div>
+
+            </div>
 
         <!-- ACTIVITY TIMELINE -->
         <div class="card c4" id="activityCard">
@@ -1044,22 +1213,22 @@
             </div>
         </div>
 
-        <!-- EMAIL UPDATES -->
+        <!-- REQUEST NOTIFICATIONS -->
         <div class="card c12">
 
             <div class="sec"
-                 style="display:flex;justify-content:space-between;
+                style="display:flex;justify-content:space-between;
                         align-items:center;gap:10px;flex-wrap:wrap">
 
-                <h2>Email updates</h2>
+                <h2>Notifications</h2>
 
-                <span class="pill p5" id="detailEmail">
-                    --
+                <span class="pill p5" id="detailNotificationCount">
+                    0 updates
                 </span>
             </div>
 
-            <div id="detailEmailUpdates">
-                <p class="mu">Loading email updates...</p>
+            <div id="detailNotifications">
+                <p class="mu">Loading notifications...</p>
             </div>
 
         </div>

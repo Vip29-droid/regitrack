@@ -148,6 +148,31 @@ def get_request_details(user_id, request_id):
                 get_request_status_history(request_id) or []
             )
 
+             # GET REQUEST-SPECIFIC NOTIFICATIONS
+            notification_query = """
+                SELECT
+                    notification_id,
+                    request_id,
+                    title,
+                    message,
+                    is_read,
+                    created_at
+
+                FROM notifications
+
+                WHERE request_id = %s
+                AND user_id = %s
+
+                ORDER BY created_at DESC
+            """
+
+            cursor.execute(
+                notification_query,
+                (request_id, user_id)
+            )
+
+            request["notifications"] = cursor.fetchall()
+
         return request
 
     except Exception as error:

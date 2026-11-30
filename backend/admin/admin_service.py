@@ -2,7 +2,7 @@ import re
 
 from db_connection import get_connection
 from backend.auth.password_handler import hash_password
-from backend.email_service import send_role_change_email
+from backend.email_service import send_role_change_email, send_staff_welcome_email
 
 from backend.auth.permissions import VALID_ROLES
 
@@ -100,6 +100,7 @@ def create_user(full_name, email, password, role_name,
     full_name = (full_name or "").strip()
     email = (email or "").strip().lower()
     role_name = (role_name or "").strip()
+    ADMIN_CREATABLE_ROLES = {"Admin", "Registrar Staff"}
 
     if not full_name:
         return None, "Full name is required."
@@ -116,8 +117,10 @@ def create_user(full_name, email, password, role_name,
     if not password or len(password) < 8:
         return None, "Password must be at least 8 characters."
 
-    if role_name not in VALID_ROLES:
-        return None, "Invalid user role."
+    if role_name not in ADMIN_CREATABLE_ROLES:
+        return None, "Admins can only create Admin or Registrar Staff accounts."
+
+    
 
     connection = None
     cursor = None
@@ -163,12 +166,20 @@ def create_user(full_name, email, password, role_name,
 
         connection.commit()
 
+        email_sent = send_staff_welcome_email(
+            recipient=email,
+            full_name=full_name,
+            role_name=role_name,
+            temporary_password=password
+        )
+
         return {
             "user_id": new_user_id,
             "full_name": full_name,
             "email": email,
             "role": role_name,
-            "account_status": "Active"
+            "account_status": "Active",
+            "email_sent": email_sent
         }, None
 
     except Exception:
@@ -675,132 +686,6 @@ ALLOWED_SETTINGS = {
     "demo_mode",
     "qr_token_validity_days"
 }
-
-
-def get_system_settings():
-    connection = None
-    cursor = None
-
-    try:
-        connection = get_connection()
-        cursor = connection.cursor(dictionary=True)
-
-        placeholders = ", ".join(["%s"] * len(ALLOWED_SETTINGS))
-        cursor.execute(
-            f"""
-            SELECT setting_key, setting_value, updated_at
-            FROM system_settings
-            WHERE setting_key IN ({placeholders})
-            ORDER BY setting_key
-            """,
-            tuple(sorted(ALLOWED_SETTINGS))
-        )
-
-        return cursor.fetchall(), None
-
-    except Exception:
-        return None, "Unable to retrieve system settings."
-
-    finally:
-        if cursor:
-            cursor.close()
-        if connection:
-            connection.close()
-
-
-def update_system_setting(setting_key, setting_value,
-                          actor_id, actor_email):
-    setting_key = (setting_key or "").strip()
-    setting_value = str(setting_value).strip()
-
-    if setting_key not in ALLOWED_SETTINGS:
-        return False, "This setting cannot be modified."
-
-    if not setting_value:
-        return False, "Setting value is required."
-
-    if setting_key == "system_name" and len(setting_value) > 100:
-        return False, "System name must not exceed 100 characters."
-
-    if setting_key == "default_processing_preference":
-        allowed_preferences = {
-            "Within 1 week",
-            "Within 2 weeks",
-            "Within 3 weeks"
-        }
-        if setting_value not in allowed_preferences:
-            return False, "Invalid processing preference."
-
-    if setting_key == "demo_mode" and setting_value.lower() not in {
-        "true", "false"
-    }:
-        return False, "Demo mode must be true or false."
-
-    if setting_key == "qr_token_validity_days":
-        if not setting_value.isdigit():
-            return False, "QR validity must be a whole number."
-        if not 1 <= int(setting_value) <= 30:
-            return False, "QR validity must be between 1 and 30 days."
-
-    connection = None
-    cursor = None
-
-    try:
-        connection = get_connection()
-        connection.start_transaction()
-        cursor = connection.cursor(dictionary=True)
-
-        cursor.execute(
-            """
-            SELECT setting_value
-            FROM system_settings
-            WHERE setting_key = %s
-            FOR UPDATE
-            """,
-            (setting_key,)
-        )
-        existing = cursor.fetchone()
-
-        if not existing:
-            connection.rollback()
-            return False, "Setting was not found."
-
-        old_value = existing["setting_value"]
-
-        cursor.execute(
-            """
-            UPDATE system_settings
-            SET setting_value = %s
-            WHERE setting_key = %s
-            """,
-            (setting_value, setting_key)
-        )
-
-        _write_audit(
-            cursor,
-            actor_id,
-            actor_email,
-            "Admin setting update",
-            (
-                f"Updated setting {setting_key}: "
-                f"{old_value} -> {setting_value}."
-            )
-        )
-
-        connection.commit()
-        return True, None
-
-    except Exception:
-        if connection:
-            connection.rollback()
-        return False, "Unable to update system setting."
-
-    finally:
-        if cursor:
-            cursor.close()
-        if connection:
-            connection.close()
-
 
 
 

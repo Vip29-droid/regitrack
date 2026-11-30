@@ -13,8 +13,6 @@ from backend.admin.admin_service import (
     reset_user_password,
     get_audit_logs,
     get_analytics_summary,
-    get_system_settings,
-    update_system_setting,
     get_audit_actions,
     get_admin_live_feed,
     get_report_data,
@@ -96,7 +94,15 @@ def admin_create_user():
     if error:
         return jsonify({"success": False, "message": error}), 400
 
-    return jsonify({"success": True, "user": user}), 201
+    return jsonify({
+        "success": True,
+        "message": (
+            "User created successfully and welcome email sent."
+            if user.get("email_sent")
+            else "User created successfully, but the welcome email could not be sent."
+        ),
+        "user": user
+    }), 201
 
 
 @admin_bp.route("/api/users/<int:user_id>", methods=["PUT"])
@@ -206,49 +212,6 @@ def admin_audit_logs():
         "logs": logs,
         "actions": actions
     }), 200
-
-
-@admin_bp.route("/api/settings", methods=["GET"])
-@login_required
-@permission_required("manage_system_settings")
-def admin_settings():
-    settings, error = get_system_settings()
-
-    if error:
-        return jsonify({"success": False, "message": error}), 500
-
-    return jsonify({"success": True, "settings": settings}), 200
-
-
-@admin_bp.route("/api/settings/<string:setting_key>", methods=["PUT"])
-@login_required
-@permission_required("manage_system_settings")
-def admin_update_setting(setting_key):
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, dict) or "setting_value" not in data:
-        return jsonify({
-            "success": False,
-            "message": "A setting_value is required."
-        }), 400
-
-    actor_id, actor_email = _actor_details()
-
-    success, error = update_system_setting(
-        setting_key=setting_key,
-        setting_value=data.get("setting_value"),
-        actor_id=actor_id,
-        actor_email=actor_email
-    )
-
-    if not success:
-        return jsonify({"success": False, "message": error}), 400
-
-    return jsonify({
-        "success": True,
-        "message": "System setting updated successfully."
-    }), 200
-
 
 
 # =========================================
